@@ -51,9 +51,20 @@ export const GeminiEnterpriseModalText = {
   CLOSE_ARIA: msg`Close modal`,
 };
 
-export const AGENT_NAME_TRANSLATIONS: Record<string, any> = {
+const AGENT_NAME_TRANSLATIONS: Record<string, any> = {
   "Ecomm Data Agent": GeminiEnterpriseModalText.AGENT_NAME_ECOMM,
   "BigQuery Graph Analytics": GeminiEnterpriseModalText.AGENT_NAME_BQ_GRAPH,
+};
+
+export const getLocalizedAgentName = (
+  i18n: { _: (descriptor: any) => string },
+  rawName?: string | null
+): string => {
+  if (!rawName) return "";
+  const descriptor =
+    AGENT_NAME_TRANSLATIONS[rawName] ??
+    AGENT_NAME_TRANSLATIONS[rawName.replace(/\s*\(embed\)\s*$/i, "").trim()];
+  return descriptor ? i18n._(descriptor) : rawName;
 };
 
 export const PROMPT_BADGE_TRANSLATIONS: Record<string, any> = {

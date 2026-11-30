@@ -9,7 +9,6 @@ env:
   REGION: us-central1
   SERVICE_NAME: prerelease
   APP_NAME: embeddemo
-  BUCKET_NAME: ${{ secrets.GCP_BUCKET_NAME }}
   BUILD_NAME: embed_demo_prerelease
 
 jobs:
@@ -22,10 +21,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set TAG
-        run: echo "TAG=v$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+        run: echo "TAG=v$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
       - name: Set IMAGE_NAME
-        run: echo "IMAGE_NAME=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.APP_NAME }}/${{ env.SERVICE_NAME }}" >> $GITHUB_ENV
+        run: echo "IMAGE_NAME=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.APP_NAME }}/${{ env.SERVICE_NAME }}" >> "$GITHUB_ENV"
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -37,11 +39,10 @@ jobs:
 
       - name: Inject VERSION build argument
         run: |
-          sed -i "s/ARG VERSION=local/ARG VERSION=${{ env.TAG }}/g" ./Dockerfile
+          sed -i "s|ARG VERSION=local|ARG VERSION=${TAG}|g" ./Dockerfile
 
       - name: Build and push Docker image
         run: |
-          # Build and push the image with the release tag
           gcloud builds submit . \
             --project ${{ secrets.GCP_PROJECT_ID }} \
             --tag ${{ env.IMAGE_NAME }}:${{ env.TAG }} \
@@ -60,3 +61,14 @@ jobs:
             --tag ${{ env.TAG }} \
             --platform managed \
             --allow-unauthenticated
+
+          SERVICE_URL=$(gcloud run services describe ${{ env.SERVICE_NAME }}${{ env.APP_NAME }} \
+            --region ${{ env.REGION }} \
+            --project ${{ secrets.GCP_PROJECT_ID }} \
+            --format='value(status.url)')
+          cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ### 🚀 Prerelease Deployment (\`${TAG}\`)
+          - **Service:** \`${SERVICE_NAME}${APP_NAME}\`
+          - **URL:** ${SERVICE_URL}
+          - **Image:** \`${IMAGE_NAME}:${TAG}\`
+          EOF

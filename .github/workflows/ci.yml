@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_call:
   workflow_dispatch:
 
 jobs:
@@ -23,6 +24,10 @@ jobs:
         with:
           version: latest
 
+      - name: Verify LookML Data App bundles are in sync
+        working-directory: .
+        run: uv run --script data_apps/sync_lookml_bundles.py --check
+
       - name: Install dependencies
         run: |
           uv sync --all-groups
@@ -33,7 +38,7 @@ jobs:
 
       - name: Run ruff
         run: |
-          uv run ruff check .
+          uv run ruff check . ../data_apps/sync_lookml_bundles.py
 
       - name: Run ty
         run: |
@@ -52,13 +57,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: ".nvmrc"
 
       - name: Install pnpm
         run: corepack enable pnpm
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck, test, and build
         run: |

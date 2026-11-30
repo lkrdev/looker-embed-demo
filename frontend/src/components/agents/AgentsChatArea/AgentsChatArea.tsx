@@ -7,8 +7,8 @@ import { GoldenQueryChips } from '../../ui/GoldenQueryChips';
 import { Agents as AgentsText } from '../../../config/Agents';
 import { AgentsChatArea as AgentsChatAreaText } from '../../../config/AgentsChatArea';
 import {
-  AGENT_NAME_TRANSLATIONS,
   GeminiEnterpriseModalText,
+  getLocalizedAgentName,
 } from '../../../config/GeminiEnterpriseModal';
 import { usePortal } from '../../../context/PortalContext';
 import { useGeAgentInfo } from '../../../hooks/useGeAgentInfo';
@@ -83,10 +83,6 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
     agents.find((a) => a.agent_id === selectedAgentId) || agents[0];
   const emptyPrompts =
     currentAgent?.prompts ?? agentInfo?.golden_queries ?? [];
-  const getLocalizedAgentName = (rawName: string) =>
-    AGENT_NAME_TRANSLATIONS[rawName]
-      ? i18n._(AGENT_NAME_TRANSLATIONS[rawName])
-      : rawName;
 
   // Turn grouping logic: pair each User message with subsequent system/agent messages
   const turns: any[] = [];
@@ -253,7 +249,7 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
                     }`}
                     onClick={() => onSelectAgent(ag.agent_id)}
                   >
-                    {getLocalizedAgentName(ag.name)}
+                    {getLocalizedAgentName(i18n, ag.name)}
                   </button>
                 );
               })}
@@ -267,7 +263,7 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
               <div className={styles.emptyPromptsHeader}>
                 <span className={styles.emptyPromptsTitle}>
                   {currentAgent
-                    ? `${i18n._(GeminiEnterpriseModalText.SECTION_PREFIX)} ${getLocalizedAgentName(currentAgent.name)}`
+                    ? `${i18n._(GeminiEnterpriseModalText.SECTION_PREFIX)} ${getLocalizedAgentName(i18n, currentAgent.name)}`
                     : i18n._(GeminiEnterpriseModalText.CHIPS_EMPTY_HEADER)}
                 </span>
                 <span className={styles.emptyPromptsHint}>

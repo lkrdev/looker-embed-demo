@@ -2,29 +2,41 @@ name: Release Docker Image
 
 on:
   release:
-    types: [created]
+    types: [published]
 
 env:
   REGION: us-central1
-  SERVICE_NAME: app
+  SERVICE_NAME: release
   APP_NAME: embeddemo
-  BUCKET_NAME: ${{ secrets.GCP_BUCKET_NAME }}
-  BUILD_NAME: embed_demo_app
+  BUILD_NAME: embed_demo_release
+  TAG: ${{ github.event.release.tag_name }}
 
 jobs:
+  validate:
+    if: ${{ !github.event.release.prerelease }}
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
+    needs: [validate]
     runs-on: ubuntu-latest
     permissions:
-      contents: "read"
+      contents: "write"
       id-token: "write"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set TAG
-        run: echo "TAG=v$(git rev-parse --short HEAD)" >> $GITHUB_ENV
-      - name: Set IMAGE_NAME
-        run: echo "IMAGE_NAME=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.APP_NAME }}/${{ env.SERVICE_NAME }}" >> $GITHUB_ENV
+
+      - name: Set IMAGE_NAME and Cloud Run tag
+        run: |
+          # Reuses the existing `embeddemo` Artifact Registry repo with image name `release`
+          echo "IMAGE_NAME=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${APP_NAME}/${SERVICE_NAME}" >> "$GITHUB_ENV"
+          # Cloud Run revision tags allow lowercase [a-z0-9-], must start with a letter, max 63 chars
+          CLOUD_RUN_TAG=$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/^([^a-z])/v\1/' | cut -c1-63 | sed -E 's/-+$//')
+          echo "CLOUD_RUN_TAG=${CLOUD_RUN_TAG}" >> "$GITHUB_ENV"
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -36,11 +48,10 @@ jobs:
 
       - name: Inject VERSION build argument
         run: |
-          sed -i "s/ARG VERSION=local/ARG VERSION=${{ env.TAG }}/g" ./Dockerfile
+          sed -i "s|ARG VERSION=local|ARG VERSION=${TAG}|g" ./Dockerfile
 
       - name: Build and push Docker image
         run: |
-          # Build and push the image with the release tag
           gcloud builds submit . \
             --project ${{ secrets.GCP_PROJECT_ID }} \
             --tag ${{ env.IMAGE_NAME }}:${{ env.TAG }} \
@@ -56,6 +67,28 @@ jobs:
           gcloud run deploy ${{ env.SERVICE_NAME }}${{ env.APP_NAME }} \
             --image ${{ env.IMAGE_NAME }}:${{ env.TAG }} \
             --region ${{ env.REGION }} \
-            --tag ${{ env.TAG }} \
+            --tag ${{ env.CLOUD_RUN_TAG }} \
             --platform managed \
             --allow-unauthenticated
+
+      - name: Update Release Description with Deployment Info
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          IFS=$'\t' read -r SERVICE_URL REVISION_URL < <(
+            gcloud run services describe "${SERVICE_NAME}${APP_NAME}" \
+              --region "${REGION}" \
+              --project "${GCP_PROJECT_ID}" \
+              --format="value(status.url,status.traffic.filter(tag=${CLOUD_RUN_TAG}).url)"
+          )
+
+          DEPLOY_INFO=$'### 🚀 Release Deployment\n\n'"- **Service:** \`${SERVICE_NAME}${APP_NAME}\`"$'\n'"- **URL:** ${SERVICE_URL}"$'\n'
+          [ -n "${REVISION_URL:-}" ] && DEPLOY_INFO+="- **Revision (${CLOUD_RUN_TAG}):** ${REVISION_URL}"$'\n'
+          DEPLOY_INFO+="- **Image:** \`${IMAGE_NAME}:${TAG}\`"$'\n'
+
+          EXISTING_BODY=$(gh release view "$TAG" --json body -q .body)
+          NEW_BODY="${DEPLOY_INFO}${EXISTING_BODY:+$'\n---\n\n'${EXISTING_BODY}}"
+
+          gh release edit "$TAG" --notes "$NEW_BODY"
+          printf '%s\n' "$DEPLOY_INFO" >> "$GITHUB_STEP_SUMMARY"

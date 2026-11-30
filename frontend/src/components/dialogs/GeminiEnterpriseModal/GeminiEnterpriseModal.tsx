@@ -15,8 +15,8 @@ import {
   LOOKER_GE_SA_EMAIL,
 } from "../../../config/constants";
 import {
-  AGENT_NAME_TRANSLATIONS,
   GeminiEnterpriseModalText,
+  getLocalizedAgentName,
 } from "../../../config/GeminiEnterpriseModal";
 import { usePortal } from "../../../context/PortalContext";
 import { useGeAgentInfo } from "../../../hooks/useGeAgentInfo";
@@ -58,7 +58,11 @@ export function GeminiEnterpriseModal() {
   const isAnyOpen = isGeModalOpen || isGePromptsOpen;
 
   useEffect(() => {
-    if (!isAnyOpen) return;
+    if (!isAnyOpen) {
+      setSeedError(null);
+      setInstallStatus(null);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isSeeding) {
         setIsGeModalOpen(false);
@@ -87,11 +91,6 @@ export function GeminiEnterpriseModal() {
             prompts: agentInfo?.golden_queries ?? [],
           },
         ];
-
-  const getLocalizedAgentName = (rawName: string) =>
-    AGENT_NAME_TRANSLATIONS[rawName]
-      ? i18n._(AGENT_NAME_TRANSLATIONS[rawName])
-      : rawName;
 
   const handleCopySa = async () => {
     try {
@@ -203,7 +202,7 @@ export function GeminiEnterpriseModal() {
                 <section key={ag.agent_id} className={styles.agentPromptGroup}>
                   <h3 className={styles.agentGroupHeading}>
                     {i18n._(GeminiEnterpriseModalText.SECTION_PREFIX)}{" "}
-                    {getLocalizedAgentName(ag.name)}
+                    {getLocalizedAgentName(i18n, ag.name)}
                   </h3>
                   <GoldenQueryChips
                     prompts={ag.prompts}
@@ -405,7 +404,7 @@ export function GeminiEnterpriseModal() {
                             }`}
                             onClick={() => setTargetAgentId(ag.agent_id)}
                           >
-                            {getLocalizedAgentName(ag.name)}
+                            {getLocalizedAgentName(i18n, ag.name)}
                           </button>
                         ))}
                       </div>
