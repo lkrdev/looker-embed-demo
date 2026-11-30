@@ -111,6 +111,8 @@ export function useConversationalAnalytics(options?: { staggerDelay?: number }):
   const isProcessingQueueRef = useRef<boolean>(false);
   const networkStreamActiveRef = useRef<boolean>(false);
   const messagesRef = useRef<ConversationalMessageItem[]>(messages);
+  const conversationsRef = useRef<any[]>(conversations);
+  conversationsRef.current = conversations;
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -318,6 +320,8 @@ export function useConversationalAnalytics(options?: { staggerDelay?: number }):
     }
 
     setActiveConversationId(conversationId);
+    const agentId = conversationsRef.current.find((c) => c.id === conversationId)?.agent_id;
+    if (agentId) setSelectedAgentId(agentId);
     updateStorageCache(conversationId);
     setIsLoading(true);
     setError(null);
@@ -343,6 +347,11 @@ export function useConversationalAnalytics(options?: { staggerDelay?: number }):
       setIsLoading(false);
     }
   }, [lookerBrowserSdk, connectionState, processMessageFlow]);
+
+  useEffect(() => {
+    const agentId = activeConversationId && conversations.find((c) => c.id === activeConversationId)?.agent_id;
+    if (agentId) setSelectedAgentId(agentId);
+  }, [activeConversationId, conversations]);
 
   // 3. Initial boot & restoration
   useEffect(() => {

@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useConversationalAnalytics } from '../useConversationalAnalytics';
+import { LOOKER_ROUTES } from '../../config/constants';
+import { getLocalizedAgentName } from '../../config/GeminiEnterpriseModal';
 
 // Mock streamLookerChat so we can control streaming behavior predictably in tests
 const mockStreamLookerChat = vi.fn();
@@ -31,6 +33,7 @@ vi.mock('../../context/PortalContext', () => ({
 
 describe('useConversationalAnalytics hook', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.clearAllMocks();
     mockStreamLookerChat.mockReset();
     mockCreateConversation.mockResolvedValue({ id: 'conv_test_default', name: 'Default Conv' });
@@ -110,5 +113,46 @@ describe('useConversationalAnalytics hook', () => {
 
     expect(result.current.isChatting).toBe(false);
     expect(result.current.error).toBeNull();
+  });
+
+  it('keeps selectedAgentId synced with selected conversation so follow-ups stay in-thread', async () => {
+    mockCreateConversation.mockResolvedValue({
+      id: 'conv_ecomm_1',
+      name: 'Ecomm Chat',
+      agent_id: 'agent_ecomm',
+    });
+    mockStreamLookerChat.mockResolvedValue([]);
+
+    const { result } = renderHook(() => useConversationalAnalytics());
+
+    await act(async () => {
+      await result.current.createConversation('Ecomm Chat', 'agent_ecomm');
+    });
+
+    act(() => {
+      result.current.setSelectedAgentId('agent_graph');
+    });
+
+    await act(async () => {
+      await result.current.selectConversation('conv_ecomm_1');
+    });
+
+    expect(result.current.selectedAgentId).toBe('agent_ecomm');
+  });
+});
+
+describe('Agent name localization and iframe routes', () => {
+  it('strips trailing (Embed) suffix when looking up localized agent names', () => {
+    const fakeI18n = { _: (d: any) => d.message ?? String(d) };
+    expect(getLocalizedAgentName(fakeI18n, 'Ecomm Data Agent (Embed)')).toBe('Ecomm Data Agent');
+    expect(getLocalizedAgentName(fakeI18n, 'BigQuery Graph Analytics (Embed)')).toBe('BigQuery Graph Analytics');
+    expect(getLocalizedAgentName(fakeI18n, 'Custom Agent')).toBe('Custom Agent');
+  });
+
+  it('excludes non-iframe routes (/agents, /report-builder) from LOOKER_ROUTES', () => {
+    expect(LOOKER_ROUTES).not.toContain('/agents');
+    expect(LOOKER_ROUTES).not.toContain('/report-builder');
+    expect(LOOKER_ROUTES).toContain('/dashboard');
+    expect(LOOKER_ROUTES).toContain('/explore');
   });
 });

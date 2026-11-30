@@ -226,12 +226,11 @@ export const LANGUAGE_LOCALE_MAPPINGS: Record<string, string> = {
   Japanese: "ja_JP",
 };
 
+// Routes hosting <EmbedPlaceholder />; excludes API-only routes (/agents, /report-builder).
 export const LOOKER_ROUTES = [
   "/dashboard",
   "/explore",
   "/conversational-analytics",
-  "/report-builder",
-  "/agents",
   "/report-viewer",
 ];
 
