@@ -58,8 +58,9 @@ const AGENT_NAME_TRANSLATIONS: Record<string, any> = {
 
 export const getLocalizedAgentName = (
   i18n: { _: (descriptor: any) => string },
-  rawName: string
+  rawName?: string | null
 ): string => {
+  if (!rawName) return "";
   const descriptor =
     AGENT_NAME_TRANSLATIONS[rawName] ??
     AGENT_NAME_TRANSLATIONS[rawName.replace(/\s*\(embed\)\s*$/i, "").trim()];

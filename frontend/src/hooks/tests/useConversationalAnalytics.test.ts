@@ -147,6 +147,8 @@ describe('Agent name localization and iframe routes', () => {
     expect(getLocalizedAgentName(fakeI18n, 'Ecomm Data Agent (Embed)')).toBe('Ecomm Data Agent');
     expect(getLocalizedAgentName(fakeI18n, 'BigQuery Graph Analytics (Embed)')).toBe('BigQuery Graph Analytics');
     expect(getLocalizedAgentName(fakeI18n, 'Custom Agent')).toBe('Custom Agent');
+    expect(getLocalizedAgentName(fakeI18n, undefined)).toBe('');
+    expect(getLocalizedAgentName(fakeI18n, null)).toBe('');
   });
 
   it('excludes non-iframe routes (/agents, /report-builder) from LOOKER_ROUTES', () => {
