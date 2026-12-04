@@ -76,12 +76,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
-          IFS=$'\t' read -r SERVICE_URL REVISION_URL < <(
-            gcloud run services describe "${SERVICE_NAME}${APP_NAME}" \
-              --region "${REGION}" \
-              --project "${GCP_PROJECT_ID}" \
-              --format="value(status.url,status.traffic.filter(tag=${CLOUD_RUN_TAG}).url)"
-          )
+          SERVICE_JSON=$(gcloud run services describe "${SERVICE_NAME}${APP_NAME}" \
+            --region "${REGION}" \
+            --project "${GCP_PROJECT_ID}" \
+            --format=json)
+          SERVICE_URL=$(jq -r '.status.url // empty' <<<"$SERVICE_JSON")
+          REVISION_URL=$(jq -r --arg tag "$CLOUD_RUN_TAG" 'first(.status.traffic[]? | select(.tag == $tag) | .url) // empty' <<<"$SERVICE_JSON")
 
           DEPLOY_INFO=$'### 🚀 Release Deployment\n\n'"- **Service:** \`${SERVICE_NAME}${APP_NAME}\`"$'\n'"- **URL:** ${SERVICE_URL}"$'\n'
           [ -n "${REVISION_URL:-}" ] && DEPLOY_INFO+="- **Revision (${CLOUD_RUN_TAG}):** ${REVISION_URL}"$'\n'
