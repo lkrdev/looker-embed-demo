@@ -49,6 +49,8 @@ export interface PortalContextType {
   setIsGeModalOpen: (isOpen: boolean) => void;
   isGePromptsOpen: boolean;
   setIsGePromptsOpen: (isOpen: boolean) => void;
+  seedingStatus: string | null;
+  setSeedingStatus: React.Dispatch<React.SetStateAction<string | null>>;
 
   // Cookieless session refresh trigger
   authTrigger: number;

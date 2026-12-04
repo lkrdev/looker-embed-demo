@@ -74,6 +74,12 @@ export function useSharedLookerConnection(
             //   });
             // }
           })
+          .on('session:status', (event: any) => {
+            if (event?.interrupted || event?.expired) {
+              setEmbedError('Looker embed session could not be established.')
+              setConnectionState('error')
+            }
+          })
           .build()
           .connect({ waitUntilLoaded: true })
 

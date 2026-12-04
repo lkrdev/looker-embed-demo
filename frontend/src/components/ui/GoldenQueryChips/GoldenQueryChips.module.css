@@ -5,8 +5,24 @@
   gap: 10px;
 }
 
+.chipsGrid.compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .chipsGrid.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 760px) {
   .chipsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .chipsGrid.compact {
     grid-template-columns: 1fr;
   }
 }

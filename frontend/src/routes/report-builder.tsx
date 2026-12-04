@@ -1175,7 +1175,7 @@ function MultiExploreQueryBuilder() {
   const [sortingState, setSortingState] = useState<SortingState>([]);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["meepQueryBuilderData", language, brand, authTrigger],
+    queryKey: ["meepQueryBuilderData", "v2", language, brand, authTrigger],
     queryFn: async () => {
       const modelName = EXPLORE_PATH.split("/")[0] || "embed_demo";
       const response = await lookerBrowserSdk.lookml_model(modelName);
@@ -1200,11 +1200,15 @@ function MultiExploreQueryBuilder() {
         (exp): exp is ILookmlModelExplore => !!exp && !!exp.name,
       );
 
+      const exploreLabels = Object.fromEntries(
+        validExplores.map((exp) => [exp.name!, exp.label || exp.title || exp.name!]),
+      );
       const exploreData = buildMeepExploreData(validExplores);
       return {
         sortedFields: exploreData.fields,
         meepDate: exploreData.date,
         exploreData,
+        exploreLabels,
       };
     },
     refetchOnWindowFocus: false,
@@ -1574,7 +1578,7 @@ function MultiExploreQueryBuilder() {
                   </span>
                   {uniqueExplores.length > 0 && (
                     <span style={{ color: "var(--primary)", fontWeight: 600 }}>
-                      ({uniqueExplores.join(", ")})
+                      ({uniqueExplores.map((name) => data?.exploreLabels?.[name] || name).join(", ")})
                     </span>
                   )}
                 </span>

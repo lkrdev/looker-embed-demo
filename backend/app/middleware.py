@@ -7,8 +7,10 @@ from fastapi.concurrency import run_in_threadpool
 from app.core.cookies import (
     COOKIE_EMBED_TOKENS,
     COOKIE_EXTERNAL_USER_ID,
+    COOKIE_LOOKER_USER,
     COOKIE_MAX_AGE_5_YEARS,
     get_looker_user_from_cookie,
+    set_looker_user_cookie,
 )
 from app.models import LookerUser
 from app.services.looker import LookerService
@@ -40,24 +42,40 @@ def get_looker_user_id_from_cookie(request: Request) -> Optional[str]:
     return None
 
 
-def resolve_looker_user_context(request: Request) -> Optional[LookerUser]:
+def resolve_looker_user_context(
+    request: Request, cookie_user: Optional[LookerUser] = None
+) -> Optional[LookerUser]:
     """Resolves the LookerUser configuration from cookies or fallbacks."""
+    external_user_id = getattr(request.state, "external_user_id", None)
+
     # 1. Try resolving from custom configuration cookie
-    looker_user = get_looker_user_from_cookie(request)
+    looker_user = cookie_user if cookie_user is not None else get_looker_user_from_cookie(request)
     if looker_user:
+        if external_user_id and looker_user.external_user_id != external_user_id:
+            resolved_id = looker_service.get_looker_user_id_by_external_id(
+                external_user_id
+            )
+            if resolved_id:
+                return looker_user.model_copy(
+                    update={
+                        "looker_user_id": resolved_id,
+                        "external_user_id": external_user_id,
+                    }
+                )
         return looker_user
 
     # 2. Fall back to resolving raw user ID from tokens or lookup
     looker_user_id = get_looker_user_id_from_cookie(request)
-    if not looker_user_id:
-        external_user_id = getattr(request.state, "external_user_id", None)
-        if external_user_id:
-            looker_user_id = looker_service.get_looker_user_id_by_external_id(
-                external_user_id
-            )
+    if not looker_user_id and external_user_id:
+        looker_user_id = looker_service.get_looker_user_id_by_external_id(
+            external_user_id
+        )
 
     if looker_user_id:
-        return LookerUser(looker_user_id=looker_user_id)
+        return LookerUser(
+            looker_user_id=looker_user_id,
+            external_user_id=external_user_id,
+        )
 
     return None
 
@@ -75,6 +93,7 @@ async def ensure_external_user_id_middleware(request: Request, call_next):
         or path.startswith("/api/openapi.json")
         or path.startswith("/api/redoc")
         or path.startswith("/api/ge/a2a")
+        or path == "/api/ge/agent-info"
         or path == "/api/ge/oauth/token"
         or (path == "/api/ge/oauth/authorize" and request.method == "GET")
     ):
@@ -93,7 +112,8 @@ async def ensure_external_user_id_middleware(request: Request, call_next):
     request.state.external_user_id = external_user_id
 
     # Resolve LookerUser configuration from cookie or fallback
-    looker_user = await run_in_threadpool(resolve_looker_user_context, request)
+    raw_cookie_user = get_looker_user_from_cookie(request)
+    looker_user = await run_in_threadpool(resolve_looker_user_context, request, raw_cookie_user)
     request.state.looker_user = looker_user
     request.state.looker_user_id = looker_user.looker_user_id if looker_user else None
 
@@ -108,5 +128,21 @@ async def ensure_external_user_id_middleware(request: Request, call_next):
             samesite="strict",
             max_age=COOKIE_MAX_AGE_5_YEARS,
         )
+
+    if (
+        raw_cookie_user is not None
+        and looker_user is not None
+        and (
+            raw_cookie_user.external_user_id != looker_user.external_user_id
+            or raw_cookie_user.looker_user_id != looker_user.looker_user_id
+        )
+        and isinstance(response, Response)
+    ):
+        existing_set_cookies = response.headers.getlist("set-cookie")
+        if not any(
+            header.lstrip().startswith(f"{COOKIE_LOOKER_USER}=")
+            for header in existing_set_cookies
+        ):
+            set_looker_user_cookie(response, looker_user)
 
     return response

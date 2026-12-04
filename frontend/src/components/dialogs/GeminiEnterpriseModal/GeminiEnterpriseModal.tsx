@@ -21,6 +21,7 @@ import {
 import { usePortal } from "../../../context/PortalContext";
 import { useGeAgentInfo } from "../../../hooks/useGeAgentInfo";
 import type { GeAgentSummary, GeLocation } from "../../../types";
+import { seedLookerConversation } from "../../../utils/streamLookerChat";
 import { GoldenQueryChips } from "../../ui/GoldenQueryChips";
 import styles from "./GeminiEnterpriseModal.module.css";
 
@@ -33,9 +34,12 @@ export function GeminiEnterpriseModal() {
     setIsGeModalOpen,
     isGePromptsOpen,
     setIsGePromptsOpen,
+    seedingStatus,
+    setSeedingStatus,
     language,
     navigateIframe,
     embedTheme,
+    lookerBrowserSdk,
   } = usePortal();
   const { data: agentInfo } = useGeAgentInfo();
 
@@ -46,7 +50,7 @@ export function GeminiEnterpriseModal() {
   const [engineId, setEngineId] = useState("");
   const [saCopied, setSaCopied] = useState(false);
 
-  const [isSeeding, setIsSeeding] = useState(false);
+  const isSeeding = Boolean(seedingStatus);
   const [seedError, setSeedError] = useState<string | null>(null);
 
   const [isInstalling, setIsInstalling] = useState(false);
@@ -111,34 +115,28 @@ export function GeminiEnterpriseModal() {
       // Ignore clipboard failure
     }
 
-    setIsSeeding(true);
+    setIsGePromptsOpen(false);
     setSeedError(null);
+    setSeedingStatus("Creating conversation...");
     try {
-      const res = await fetch(`${API_BASE_URL}/api/agents/seed`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          question,
-          agent_id: agentId,
-          language,
-        }),
+      const conversationId = await seedLookerConversation({
+        sdk: lookerBrowserSdk,
+        question,
+        agentId: (agentId || "").trim() || CHAT_AGENT_ID,
+        language,
+        onStatus: setSeedingStatus,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.conversation_id) {
-        throw new Error(data?.detail || "Failed to seed conversation.");
-      }
-
-      setIsGePromptsOpen(false);
+      setSeedingStatus("Opening conversation...");
       await navigateIframe(
         `/embed/conversations/${encodeURIComponent(
-          data.conversation_id
-        )}?theme=${encodeURIComponent(embedTheme)}`
+          conversationId
+        )}?theme=${encodeURIComponent(embedTheme)}&_r=${Date.now()}`
       );
     } catch (err: any) {
       setSeedError(err?.message || "Failed to seed conversation.");
+      setIsGePromptsOpen(true);
     } finally {
-      setIsSeeding(false);
+      setSeedingStatus(null);
     }
   };
 

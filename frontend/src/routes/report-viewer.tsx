@@ -132,7 +132,7 @@ function DataAppEmbedFrame({ reportId, embedTheme }: { reportId: string; embedTh
   }, [reportId, embedTheme, authTrigger, lookerHost, isLoadingConfig])
 
   return (
-    <div className="relative flex-grow flex-col h-full w-full" style={{ backgroundColor: 'var(--background)' }}>
+    <div className="relative flex-grow flex-col h-full w-full" style={{ backgroundColor: 'var(--background)', minHeight: 0 }}>
       {!isReady && (
         <div
           className="flex-center gap-2"
@@ -153,7 +153,11 @@ function DataAppEmbedFrame({ reportId, embedTheme }: { reportId: string; embedTh
           <span>{embedError}</span>
         </div>
       )}
-      <SourceHighlighter sourceType="iframe" className="flex-grow flex-col h-full w-full">
+      <SourceHighlighter
+        sourceType="iframe"
+        className="flex-grow flex-col h-full w-full"
+        style={embedError ? { display: 'none' } : { minHeight: 0 }}
+      >
         <div
           ref={hostRef}
           className="portal-pane looker-iframe-container"
@@ -397,7 +401,7 @@ function ReportViewer() {
   return (
     <div className={`${styles.reportViewerContainer} ${selectedReport ? styles.hasSelection : ''}`}>
       <div className={styles.reportViewerSidebar}>
-        <SourceHighlighter sourceType="api" className="h-full flex-col justify-between overflow-hidden" style={{ minHeight: 0 }}>
+        <SourceHighlighter sourceType="api" className="h-full flex-col justify-between" style={{ minHeight: 0 }}>
           <div className={styles.reportViewerSidebarContent}>
           {/* Header */}
           <div className={styles.reportViewerHeader}>

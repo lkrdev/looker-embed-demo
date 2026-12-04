@@ -384,6 +384,8 @@ code {
 
 /* Ensure Looker Embed SDK iframe occupies full container space */
 .portal-pane iframe {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
   width: 100% !important;
   height: 100% !important;
   border: none !important;
@@ -707,8 +709,7 @@ code {
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--glass-bg);
-  backdrop-filter: blur(4px);
+  background: var(--surface);
   z-index: 10;
   border-radius: var(--radius-xl);
 }
@@ -724,9 +725,11 @@ code {
 }
 
 .looker-iframe-container {
-  flex-grow: 1;
+  flex: 1 1 0%;
+  min-height: 0;
   height: 100%;
   width: 100%;
+  background-color: var(--surface);
   border-radius: var(--radius-xl);
   overflow: hidden;
   border: 1px solid var(--border);

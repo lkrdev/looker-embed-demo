@@ -47,6 +47,7 @@ class CachedAccessToken(BaseModel):
     token_type: str = "Bearer"
     expires_in: int
     expires_on: int
+    looker_user_id: Optional[str] = None
 
 
 class StoredEmbedTokens(BaseModel):
@@ -116,6 +117,7 @@ class LookerUser(BaseModel):
     """Pydantic schema representing the full context of a logged-in Looker user, cached in cookie."""
 
     looker_user_id: str
+    external_user_id: Optional[str] = None
     role_id: str = "viewer"
     permissions: List[str] = Field(default_factory=list)
     models: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_MODELS))

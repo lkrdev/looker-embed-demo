@@ -401,7 +401,6 @@ export function useConversationalAnalytics(options?: { staggerDelay?: number }):
       const newConv = await lookerBrowserSdk.ok(
         lookerBrowserSdk.create_conversation({
           agent_id: targetAgentId,
-          category: 'conversation',
           name: convName,
         })
       );
