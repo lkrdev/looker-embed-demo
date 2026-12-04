@@ -62,6 +62,7 @@ def resolve_looker_user_context(
                         "external_user_id": external_user_id,
                     }
                 )
+            return None
         return looker_user
 
     # 2. Fall back to resolving raw user ID from tokens or lookup

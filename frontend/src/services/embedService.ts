@@ -47,7 +47,7 @@ export function configureCookielessSDK(
   )
 }
 
-let inFlightSync: { key: string; promise: Promise<any> } | null = null
+const inFlightSyncs = new Map<string, Promise<any>>()
 
 export async function syncLookerSession(
   role: EmbedType,
@@ -56,63 +56,59 @@ export async function syncLookerSession(
   onSuccess?: (data?: any) => void
 ) {
   const key = `${role}|${lang}|${brand}`
-  if (inFlightSync?.key === key) {
-    const data = await inFlightSync.promise
-    if (data && onSuccess) onSuccess(data)
-    return
+  let promise = inFlightSyncs.get(key)
+  if (!promise) {
+    promise = (async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/looker/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            role_id: ROLE_ID_MAPPINGS[role] || 'viewer',
+            locale: LANGUAGE_LOCALE_MAPPINGS[lang] || 'en',
+            brand: brand,
+          }),
+        })
+        if (!response.ok) {
+          throw new Error('Failed to update Looker session config')
+        }
+        const data = await response.json()
+        console.log('Successfully synchronized Looker session config')
+        if (lookerBrowserSdk.authSession instanceof CustomEmbedSession) {
+          lookerBrowserSdk.authSession.clearToken()
+        }
+
+        // Proactively acquire a fresh Cookieless Embed session to ensure Looker purges old token and instantly sets new brand
+        console.log('Proactively acquiring fresh cookieless embed session for new user attributes...')
+        const acquireRes = await fetch(
+          `${API_BASE_URL}/api/looker/acquire-embed-session`,
+          {
+            method: 'POST',
+            credentials: 'include',
+          }
+        )
+        if (!acquireRes.ok) {
+          throw new Error('Failed to acquire fresh cookieless embed session')
+        }
+        await acquireRes.json()
+        console.log('Successfully acquired fresh cookieless embed session')
+        return data
+      } catch (err) {
+        console.error('Error synchronizing Looker session config:', err)
+        return null
+      }
+    })()
+    inFlightSyncs.set(key, promise)
   }
 
-  const run = (async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/looker/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          role_id: ROLE_ID_MAPPINGS[role] || 'viewer',
-          locale: LANGUAGE_LOCALE_MAPPINGS[lang] || 'en',
-          brand: brand,
-        }),
-      })
-      if (!response.ok) {
-        throw new Error('Failed to update Looker session config')
-      }
-      const data = await response.json()
-      console.log('Successfully synchronized Looker session config')
-      if (lookerBrowserSdk.authSession instanceof CustomEmbedSession) {
-        lookerBrowserSdk.authSession.clearToken()
-      }
-
-      // Proactively acquire a fresh Cookieless Embed session to ensure Looker purges old token and instantly sets new brand
-      console.log('Proactively acquiring fresh cookieless embed session for new user attributes...')
-      const acquireRes = await fetch(
-        `${API_BASE_URL}/api/looker/acquire-embed-session`,
-        {
-          method: 'POST',
-          credentials: 'include',
-        }
-      )
-      if (!acquireRes.ok) {
-        throw new Error('Failed to acquire fresh cookieless embed session')
-      }
-      await acquireRes.json()
-      console.log('Successfully acquired fresh cookieless embed session')
-      return data
-    } catch (err) {
-      console.error('Error synchronizing Looker session config:', err)
-      return null
-    }
-  })()
-
-  inFlightSync = { key, promise: run }
-
   try {
-    const data = await run
+    const data = await promise
     if (data && onSuccess) onSuccess(data)
   } finally {
-    if (inFlightSync?.promise === run) inFlightSync = null
+    if (inFlightSyncs.get(key) === promise) inFlightSyncs.delete(key)
   }
 }
 

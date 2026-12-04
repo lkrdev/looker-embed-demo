@@ -192,11 +192,11 @@ describe('seedLookerConversation', () => {
     );
 
     expect(statuses).toEqual([
-      'Creating conversation...',
-      'Sending question to data agent...',
-      'Running Looker query...',
-      'Drafting final answer...',
-      'Saving conversation to Looker...',
+      'creating',
+      'sending',
+      'running_query',
+      'drafting_answer',
+      'saving',
     ]);
 
     expect(mockSdk.create_conversation_message).toHaveBeenCalledTimes(1);

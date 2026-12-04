@@ -6,7 +6,11 @@ import { SourceHighlighter } from '../SourceHighlighter'
 import type { GlobalLookerContainerProps } from '../../../types'
 import { useIframeAnchorOverlay } from '../../../hooks'
 import { useLingui } from '@lingui/react'
-import { GlobalLookerContainer as GlobalLookerContainerText } from '../../../config/GlobalLookerContainer'
+import {
+  GlobalLookerContainer as GlobalLookerContainerText,
+  SEEDING_STATUS_MESSAGES,
+} from '../../../config/GlobalLookerContainer'
+import type { CaSeedingStatus } from '../../../utils/streamLookerChat'
 import styles from './GlobalLookerContainer.module.css'
 
 export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
@@ -63,10 +67,11 @@ export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
           <div className={`${styles.lookerLoadingOverlay} looker-loading-overlay flex-center gap-2`}>
             <div className="spinner" />
             <span>
-              {seedingStatus ??
-                (isNavigating
+              {seedingStatus
+                ? i18n._(SEEDING_STATUS_MESSAGES[seedingStatus as CaSeedingStatus] ?? seedingStatus)
+                : isNavigating
                   ? i18n._(GlobalLookerContainerText.LOADING_CONTENT)
-                  : i18n._(GlobalLookerContainerText.WARMBOOTING_SESSION))}
+                  : i18n._(GlobalLookerContainerText.WARMBOOTING_SESSION)}
             </span>
           </div>
         )}
@@ -81,7 +86,7 @@ export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
               className="btn btn-secondary rounded-full"
               onClick={resetConnection}
             >
-              Retry
+              {i18n._(GlobalLookerContainerText.RETRY)}
             </button>
           </div>
         ) : (

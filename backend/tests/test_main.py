@@ -108,3 +108,30 @@ def test_access_token_heals_mismatched_looker_user_cookie():
             assert healed.external_user_id == "4TYPISoMDYGi"
     finally:
         app.dependency_overrides.pop(get_looker_service, None)
+
+
+def test_resolve_looker_user_context_returns_none_when_mismatch_unresolvable():
+    from unittest.mock import MagicMock, patch
+    from app.core.config import settings
+    from app.core.cookies import COOKIE_LOOKER_USER
+    from app.core.security import encrypt_token
+    from app.middleware import resolve_looker_user_context
+    from app.models import ROLE_PERMISSIONS, LookerUser
+
+    stale_user = LookerUser(
+        looker_user_id="108244",
+        external_user_id="old_ext",
+        role_id="explorer",
+        permissions=ROLE_PERMISSIONS["explorer"],
+    )
+    stale_cookie = encrypt_token(stale_user.model_dump_json(), settings.ENCRYPTION_KEY)
+
+    req = MagicMock()
+    req.state.external_user_id = "new_ext"
+    req.cookies = {COOKIE_LOOKER_USER: stale_cookie}
+
+    with patch(
+        "app.middleware.looker_service.get_looker_user_id_by_external_id",
+        return_value=None,
+    ):
+        assert resolve_looker_user_context(req) is None

@@ -117,7 +117,7 @@ export function GeminiEnterpriseModal() {
 
     setIsGePromptsOpen(false);
     setSeedError(null);
-    setSeedingStatus("Creating conversation...");
+    setSeedingStatus("creating");
     try {
       const conversationId = await seedLookerConversation({
         sdk: lookerBrowserSdk,
@@ -126,7 +126,7 @@ export function GeminiEnterpriseModal() {
         language,
         onStatus: setSeedingStatus,
       });
-      setSeedingStatus("Opening conversation...");
+      setSeedingStatus("opening");
       await navigateIframe(
         `/embed/conversations/${encodeURIComponent(
           conversationId

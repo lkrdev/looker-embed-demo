@@ -164,12 +164,25 @@ export async function streamLookerChat({
   return accumulated;
 }
 
+export type CaSeedingStatus =
+  | 'creating'
+  | 'sending'
+  | 'analyzing_schema'
+  | 'processing_results'
+  | 'running_query'
+  | 'running_analysis'
+  | 'generating_chart'
+  | 'reasoning'
+  | 'drafting_answer'
+  | 'saving'
+  | 'opening';
+
 export interface SeedLookerConversationOptions {
   sdk: Looker40SDK;
   question: string;
   agentId: string;
   language?: string;
-  onStatus?: (status: string) => void;
+  onStatus?: (status: CaSeedingStatus) => void;
 }
 
 function unwrapSystemMessage(block: any): Record<string, any> | null {
@@ -179,10 +192,10 @@ function unwrapSystemMessage(block: any): Record<string, any> | null {
   return sys && typeof sys === 'object' ? sys : null;
 }
 
-function statusForCaBlock(block: any): string | null {
+function statusForCaBlock(block: any): CaSeedingStatus | null {
   const sys = unwrapSystemMessage(block);
   if (!sys) return null;
-  if (sys.schema) return 'Analyzing Explore schema...';
+  if (sys.schema) return 'analyzing_schema';
   const data = sys.data;
   if (data && typeof data === 'object') {
     if (
@@ -191,23 +204,23 @@ function statusForCaBlock(block: any): string | null {
       'dimensions' in data ||
       (data.query?.looker && typeof data.query.looker === 'object' && 'exploreUrl' in data.query.looker)
     ) {
-      return 'Analyzing Explore schema...';
+      return 'analyzing_schema';
     }
-    if (data.result) return 'Processing query results...';
+    if (data.result) return 'processing_results';
     if (data.query || data.generatedSql || data.generated_sql) {
-      return 'Running Looker query...';
+      return 'running_query';
     }
   }
-  if (sys.analysis) return 'Running Python analysis...';
-  if (sys.chart) return 'Generating visualization...';
+  if (sys.analysis) return 'running_analysis';
+  if (sys.chart) return 'generating_chart';
   const text = sys.text;
   if (text && typeof text === 'object') {
     const textType = text.textType ?? text.text_type;
     if (textType === 'THOUGHT' || textType === 'PROGRESS') {
-      return 'Reasoning through your question...';
+      return 'reasoning';
     }
     if (Array.isArray(text.parts) && text.parts.length > 0) {
-      return 'Drafting final answer...';
+      return 'drafting_answer';
     }
   }
   return null;
@@ -226,14 +239,14 @@ export async function seedLookerConversation({
       ? `${trimmedQuestion}\n\n[Instruction: Please respond in ${language}.]`
       : trimmedQuestion;
 
-  let lastStatus: string | null = null;
-  const emitStatus = (status: string) => {
+  let lastStatus: CaSeedingStatus | null = null;
+  const emitStatus = (status: CaSeedingStatus) => {
     if (status === lastStatus) return;
     lastStatus = status;
     onStatus?.(status);
   };
 
-  emitStatus('Creating conversation...');
+  emitStatus('creating');
   const conv = await sdk.ok(
     sdk.create_conversation({
       agent_id: agentId,
@@ -245,7 +258,7 @@ export async function seedLookerConversation({
     throw new Error('Empty Looker conversation ID.');
   }
 
-  emitStatus('Sending question to data agent...');
+  emitStatus('sending');
   const blocks: any[] = [];
   let streamError: string | null = null;
 
@@ -271,7 +284,7 @@ export async function seedLookerConversation({
     throw new Error(streamError);
   }
 
-  emitStatus('Saving conversation to Looker...');
+  emitStatus('saving');
   await sdk.ok(
     sdk.create_conversation_message(convId, {
       messages: [
