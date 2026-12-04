@@ -1,8 +1,10 @@
 import * as React from 'react'
 import { getEmbedSDK, LookerEmbedExSDK } from '@looker/embed-sdk'
 import type { ILookerConnection } from '@looker/embed-sdk'
+import { i18n } from '@lingui/core'
 import { configureCookielessSDK } from '../services'
 import { DEFAULT_EMBED_THEME } from '#/config'
+import { GlobalLookerContainer as GlobalLookerContainerText } from '../config/GlobalLookerContainer'
 
 export function useSharedLookerConnection(
   lookerHost: string | null,
@@ -73,6 +75,12 @@ export function useSharedLookerConnection(
             //     console.error('Failed to re-apply theme on page change:', err);
             //   });
             // }
+          })
+          .on('session:status', (event: any) => {
+            if (event?.interrupted || event?.expired) {
+              setEmbedError(i18n._(GlobalLookerContainerText.SESSION_ERROR))
+              setConnectionState('error')
+            }
           })
           .build()
           .connect({ waitUntilLoaded: true })

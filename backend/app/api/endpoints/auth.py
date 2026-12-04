@@ -72,6 +72,7 @@ def looker_login(
 
     looker_user = LookerUser(
         looker_user_id=looker_user_id,
+        external_user_id=getattr(request.state, "external_user_id", None),
         role_id=body_req.role_id,
         permissions=permissions,
         models=DEFAULT_LOOKER_MODELS,
@@ -126,7 +127,12 @@ def get_looker_access_token(
         try:
             token_data = json.loads(cached_cookie)
             expires_on = token_data.get("expires_on")
-            if expires_on and expires_on > now + 10 and token_data.get("access_token"):
+            if (
+                expires_on
+                and expires_on > now + 10
+                and token_data.get("access_token")
+                and token_data.get("looker_user_id") == looker_user_id
+            ):
                 return JSONResponse(
                     {
                         "message": "API token is still valid",
@@ -146,6 +152,7 @@ def get_looker_access_token(
             token_type=getattr(access_token_obj, "token_type", "Bearer"),
             expires_in=expires_in,
             expires_on=now + expires_in,
+            looker_user_id=looker_user_id,
         )
 
         response = JSONResponse(
@@ -374,6 +381,7 @@ def generate_embed_tokens(
                 token_type=getattr(api_token_obj, "token_type", "Bearer"),
                 expires_in=exp_in,
                 expires_on=int(time.time()) + exp_in,
+                looker_user_id=looker_user_id,
             )
             response.set_cookie(
                 key=COOKIE_ACCESS_TOKEN,

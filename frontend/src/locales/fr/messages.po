@@ -158,8 +158,8 @@ msgid "Agent Progress"
 msgstr "Progression de l'agent"
 
 #: src/config/Agents.ts:4
-#: src/config/constants.ts:270
-#: src/config/constants.ts:285
+#: src/config/constants.ts:269
+#: src/config/constants.ts:284
 #: src/config/Home.ts:32
 msgid "Agents"
 msgstr "Agents"
@@ -208,6 +208,10 @@ msgstr "Plateforme d'Analyse"
 #: src/config/MessageBubble.ts:4
 msgid "Analyzing data and generating query..."
 msgstr "Analyse des données et génération de la requête..."
+
+#: src/config/GlobalLookerContainer.ts:15
+msgid "Analyzing Explore schema..."
+msgstr "Analyse du schéma Explore..."
 
 #: src/config/Home.ts:17
 msgid "AOV Yield"
@@ -286,7 +290,7 @@ msgstr "Focus Marque : "
 msgid "Brand Loyal customer (Tier 1) completed repeat purchase."
 msgstr "Un client fidèle à la marque (Niveau 1) a effectué un nouvel achat."
 
-#: src/config/GeminiEnterpriseModal.ts:79
+#: src/config/GeminiEnterpriseModal.ts:90
 msgid "Break down order item count by status across our top 6 product categories."
 msgstr "Ventilez le nombre d'articles commandés par statut dans nos 6 principales catégories de produits."
 
@@ -302,19 +306,19 @@ msgstr "Créez des rapports intégrés personnalisés en recherchant et en combi
 msgid "Build visual queries on demand."
 msgstr "Créez des requêtes visuelles à la demande."
 
-#: src/config/GeminiEnterpriseModal.ts:85
+#: src/config/GeminiEnterpriseModal.ts:96
 msgid "Calculate the return rate percentage by product category and highlight any statistical outliers."
 msgstr "Calculez le pourcentage de taux de retour par catégorie de produits et mettez en évidence les valeurs aberrantes statistiques."
 
-#: src/config/GeminiEnterpriseModal.ts:70
+#: src/config/GeminiEnterpriseModal.ts:81
 msgid "Cart Conquesting"
 msgstr "Conquête de panier"
 
-#: src/config/GeminiEnterpriseModal.ts:63
+#: src/config/GeminiEnterpriseModal.ts:74
 msgid "Channel Mix"
 msgstr "Mix de canaux"
 
-#: src/config/GeminiEnterpriseModal.ts:78
+#: src/config/GeminiEnterpriseModal.ts:89
 msgid "Chart our top 10 product categories by successful order revenue."
 msgstr "Tracez nos 10 principales catégories de produits par chiffre d'affaires des commandes réussies."
 
@@ -382,7 +386,7 @@ msgstr "Réduire le menu"
 msgid "Collapse sidebar"
 msgstr "Réduire la barre latérale"
 
-#: src/config/GeminiEnterpriseModal.ts:82
+#: src/config/GeminiEnterpriseModal.ts:93
 msgid "Compare total revenue, average sale price, and return count across our top 10 US states."
 msgstr "Comparez le chiffre d'affaires total, le prix de vente moyen et le nombre de retours dans nos 10 principaux États américains."
 
@@ -402,8 +406,8 @@ msgstr "Métadonnées consultées pour le modèle"
 msgid "Conversational AI"
 msgstr "IA conversationnelle"
 
-#: src/config/constants.ts:269
-#: src/config/constants.ts:281
+#: src/config/constants.ts:268
+#: src/config/constants.ts:280
 #: src/config/ConversationalAnalytics.ts:4
 #: src/config/Home.ts:30
 msgid "Conversational Analytics"
@@ -441,6 +445,10 @@ msgstr "Créer un nouveau rapport"
 msgid "Create, customize layouts, perform drill downs and save agent templates."
 msgstr "Créez, personnalisez des mises en page, effectuez des analyses détaillées et enregistrez des modèles d'agents."
 
+#: src/config/GlobalLookerContainer.ts:13
+msgid "Creating conversation..."
+msgstr "Création de la conversation..."
+
 #: src/config/SalesActivityFeed.ts:30
 msgid "CRITICAL: <15 Restock"
 msgstr "CRITIQUE : Réassort < 15"
@@ -465,8 +473,8 @@ msgstr "Le client a commandé 3 articles, dont des Vêtements Thermiques Premium
 msgid "Dark theme"
 msgstr "Thème sombre"
 
-#: src/config/constants.ts:268
-#: src/config/constants.ts:278
+#: src/config/constants.ts:267
+#: src/config/constants.ts:277
 #: src/config/Dashboard.ts:4
 #: src/config/Home.ts:28
 msgid "Dashboard"
@@ -520,6 +528,10 @@ msgstr "Désactivé"
 msgid "Done"
 msgstr "Terminé"
 
+#: src/config/GlobalLookerContainer.ts:21
+msgid "Drafting final answer..."
+msgstr "Rédaction de la réponse finale..."
+
 #: src/config/GeminiEnterpriseModal.ts:9
 #~ msgid "e.g. 974752897662 or my-gcp-project"
 #~ msgstr "ex. 974752897662 ou mon-projet-gcp"
@@ -540,7 +552,7 @@ msgstr "ex. my-ge-app_1779210162863"
 msgid "Ecomm Data Agent"
 msgstr "Agent de données E-commerce"
 
-#: src/config/GlobalLookerContainer.ts:6
+#: src/config/GlobalLookerContainer.ts:7
 msgid "Embed Error:"
 msgstr "Erreur d'intégration :"
 
@@ -697,7 +709,11 @@ msgstr "Utilisateur Gemini"
 msgid "Generated Looker Query"
 msgstr "Requête Looker générée"
 
-#: src/config/GeminiEnterpriseModal.ts:65
+#: src/config/GlobalLookerContainer.ts:19
+msgid "Generating visualization..."
+msgstr "Génération de la visualisation..."
+
+#: src/config/GeminiEnterpriseModal.ts:76
 msgid "Geo Comparison"
 msgstr "Comparaison géographique"
 
@@ -709,12 +725,12 @@ msgstr "Retour à l'accueil"
 msgid "Grant IAM Access"
 msgstr "Accorder l'accès IAM"
 
-#: src/config/constants.ts:267
-#: src/config/constants.ts:277
+#: src/config/constants.ts:266
+#: src/config/constants.ts:276
 msgid "Home"
 msgstr "Accueil"
 
-#: src/config/GeminiEnterpriseModal.ts:89
+#: src/config/GeminiEnterpriseModal.ts:100
 msgid "How large is our lookalike prospect audience, and who are the top 15 prospects with the highest category overlap?"
 msgstr "Quelle est la taille de notre audience de prospects similaires et quels sont les 15 principaux prospects ayant le plus fort chevauchement de catégories ?"
 
@@ -784,7 +800,7 @@ msgstr "Événements d'inventaire"
 msgid "Inventory Velocity Alert"
 msgstr "Alerte de Vélocité des Stocks"
 
-#: src/config/GeminiEnterpriseModal.ts:71
+#: src/config/GeminiEnterpriseModal.ts:82
 msgid "Jaccard Affinity"
 msgstr "Affinité de Jaccard"
 
@@ -829,7 +845,7 @@ msgstr "Thème clair"
 msgid "LIVE"
 msgstr "EN DIRECT"
 
-#: src/config/GeminiEnterpriseModal.ts:69
+#: src/config/GeminiEnterpriseModal.ts:80
 msgid "Live Brand RLS"
 msgstr "RLS de marque en direct"
 
@@ -853,7 +869,7 @@ msgstr "Pouls des revenus en direct"
 msgid "Live System Active"
 msgstr "Système en Direct Actif"
 
-#: src/config/GlobalLookerContainer.ts:4
+#: src/config/GlobalLookerContainer.ts:5
 msgid "Loading Looker Content..."
 msgstr "Chargement du contenu Looker..."
 
@@ -861,7 +877,7 @@ msgstr "Chargement du contenu Looker..."
 msgid "Log Out"
 msgstr "Déconnexion"
 
-#: src/config/GeminiEnterpriseModal.ts:72
+#: src/config/GeminiEnterpriseModal.ts:83
 msgid "Lookalike Audience"
 msgstr "Audience similaire"
 
@@ -888,6 +904,10 @@ msgstr "Looker eCommerce"
 #: src/config/Sidebar.ts:6
 msgid "Looker Embed"
 msgstr "Looker Embed"
+
+#: src/config/GlobalLookerContainer.ts:9
+msgid "Looker embed session could not be established."
+msgstr "La session intégrée Looker n'a pas pu être établie."
 
 #: src/config/GeminiEnterpriseModal.ts:45
 #~ msgid "Looker Golden Queries"
@@ -934,7 +954,7 @@ msgstr "Surveillez les performances des revenus multicanaux en direct, évaluez 
 msgid "Most Popular"
 msgstr "Le plus populaire"
 
-#: src/config/GeminiEnterpriseModal.ts:60
+#: src/config/GeminiEnterpriseModal.ts:71
 msgid "Multi-Line"
 msgstr "Multi-lignes"
 
@@ -994,7 +1014,7 @@ msgstr "Aucune ligne renvoyée pour la combinaison de requêtes sélectionnée."
 msgid "No strategic AI briefings pre-generated for "
 msgstr "Aucune note stratégique IA pré-générée pour "
 
-#: src/config/GeminiEnterpriseModal.ts:73
+#: src/config/GeminiEnterpriseModal.ts:84
 msgid "Omnichannel Journey"
 msgstr "Parcours omnicanal"
 
@@ -1013,6 +1033,10 @@ msgstr "Ouvrez Gemini Enterprise dans Google Cloud Console et accédez à Gérer
 #: src/config/GeminiEnterpriseModal.ts:16
 #~ msgid "Open your Gemini Enterprise app, select the Looker agent, and click Connect."
 #~ msgstr "Ouvrez votre application Gemini Enterprise, sélectionnez l'agent Looker et cliquez sur Connecter."
+
+#: src/config/GlobalLookerContainer.ts:23
+msgid "Opening conversation..."
+msgstr "Ouverture de la conversation..."
 
 #: src/config/SalesActivityFeed.ts:24
 msgid "Ops & Logistics"
@@ -1038,7 +1062,7 @@ msgstr "Commande #12849"
 msgid "Payload"
 msgstr "Charge utile"
 
-#: src/config/GeminiEnterpriseModal.ts:77
+#: src/config/GeminiEnterpriseModal.ts:88
 msgid "Plot monthly revenue vs returned sales over the past 12 months."
 msgstr "Tracez le chiffre d'affaires mensuel par rapport aux ventes retournées au cours des 12 derniers mois."
 
@@ -1050,20 +1074,24 @@ msgstr "Portail"
 msgid "Privacy"
 msgstr "Confidentialité"
 
+#: src/config/GlobalLookerContainer.ts:16
+msgid "Processing query results..."
+msgstr "Traitement des résultats de la requête..."
+
 #: src/config/GeminiEnterpriseModal.ts:23
 #~ msgid "Prompts to Copy & Paste into Gemini Enterprise (A2UI Charts & Live RLS)"
 #~ msgstr "Questions à copier-coller dans Gemini Enterprise (Graphiques A2UI et RLS en direct)"
 
-#: src/config/GeminiEnterpriseModal.ts:67
+#: src/config/GeminiEnterpriseModal.ts:78
 msgid "Python Forecast"
 msgstr "Prévision Python"
 
-#: src/config/GeminiEnterpriseModal.ts:68
+#: src/config/GeminiEnterpriseModal.ts:79
 msgid "Python Outliers"
 msgstr "Valeurs aberrantes Python"
 
-#: src/config/constants.ts:271
-#: src/config/constants.ts:286
+#: src/config/constants.ts:270
+#: src/config/constants.ts:285
 msgid "Query Explorer"
 msgstr "Explorateur de Requêtes"
 
@@ -1071,7 +1099,7 @@ msgstr "Explorateur de Requêtes"
 msgid "Query processing"
 msgstr "Traitement des requêtes"
 
-#: src/config/GeminiEnterpriseModal.ts:61
+#: src/config/GeminiEnterpriseModal.ts:72
 msgid "Ranked Bar"
 msgstr "Barres classées"
 
@@ -1086,6 +1114,10 @@ msgstr "Temps réel"
 #: src/config/SalesActivityFeed.ts:5
 msgid "Real-time simulated multi-channel commerce occurrences"
 msgstr "Événements de commerce multicanal simulés en temps réel"
+
+#: src/config/GlobalLookerContainer.ts:20
+msgid "Reasoning through your question..."
+msgstr "Analyse de votre question..."
 
 #: src/config/AgentsSidebar.ts:10
 msgid "Recents"
@@ -1119,15 +1151,15 @@ msgstr "Recharger le rapport actuel"
 msgid "report"
 msgstr "rapport"
 
-#: src/config/constants.ts:272
-#: src/config/constants.ts:289
+#: src/config/constants.ts:271
+#: src/config/constants.ts:288
 #: src/config/Home.ts:36
 #: src/config/ReportBuilder.ts:4
 msgid "Report Builder"
 msgstr "Générateur de Rapports"
 
-#: src/config/constants.ts:273
-#: src/config/constants.ts:284
+#: src/config/constants.ts:272
+#: src/config/constants.ts:283
 msgid "Report Viewer"
 msgstr "Visionneuse de Rapports"
 
@@ -1138,6 +1170,10 @@ msgstr "Rapports"
 #: src/config/ReportBuilder.ts:9
 msgid "Reset columns to default"
 msgstr "Réinitialiser les colonnes par défaut"
+
+#: src/config/GlobalLookerContainer.ts:8
+msgid "Retry"
+msgstr "Réessayer"
 
 #: src/config/SalesActivityFeed.ts:23
 msgid "Revenue"
@@ -1151,6 +1187,14 @@ msgstr "lignes"
 #~ msgid "Run in Cloud Shell or terminal (uses your gcloud login—no service account IAM setup needed)."
 #~ msgstr "Exécutez dans Cloud Shell ou le terminal (utilise votre connexion gcloud, sans configuration IAM de compte de service)."
 
+#: src/config/GlobalLookerContainer.ts:17
+msgid "Running Looker query..."
+msgstr "Exécution de la requête Looker..."
+
+#: src/config/GlobalLookerContainer.ts:18
+msgid "Running Python analysis..."
+msgstr "Exécution de l'analyse Python..."
+
 #: src/config/DateRangePicker.ts:19
 msgid "Sa"
 msgstr "Sa"
@@ -1158,6 +1202,10 @@ msgstr "Sa"
 #: src/config/Home.ts:25
 msgid "Sales Activity Stream"
 msgstr "Flux d'Activité de Ventes"
+
+#: src/config/GlobalLookerContainer.ts:22
+msgid "Saving conversation to Looker..."
+msgstr "Enregistrement de la conversation dans Looker..."
 
 #: src/config/AgentsSidebar.ts:9
 msgid "Search chats..."
@@ -1191,13 +1239,17 @@ msgstr "Sélectionnez un look ou un tableau de bord"
 msgid "Select Date Range"
 msgstr "Sélectionner une plage de dates"
 
-#: src/config/GeminiEnterpriseModal.ts:64
+#: src/config/GeminiEnterpriseModal.ts:75
 msgid "Semantic Rule"
 msgstr "Règle sémantique"
 
 #: src/config/AgentsChatArea.ts:8
 msgid "Send message"
 msgstr "Envoyer le message"
+
+#: src/config/GlobalLookerContainer.ts:14
+msgid "Sending question to data agent..."
+msgstr "Envoi de la question à l'agent de données..."
 
 #: src/config/SettingsDialog.ts:4
 #: src/config/Sidebar.ts:10
@@ -1208,7 +1260,7 @@ msgstr "Paramètres"
 msgid "Show Example Prompts"
 msgstr "Afficher des exemples d'invites"
 
-#: src/config/GeminiEnterpriseModal.ts:80
+#: src/config/GeminiEnterpriseModal.ts:91
 msgid "Show the share of total revenue by customer traffic source."
 msgstr "Affichez la part du chiffre d'affaires total par source de trafic client."
 
@@ -1245,7 +1297,7 @@ msgstr "Simulation du Ticker"
 msgid "Source"
 msgstr "Source"
 
-#: src/config/GeminiEnterpriseModal.ts:62
+#: src/config/GeminiEnterpriseModal.ts:73
 msgid "Stacked Bar"
 msgstr "Barres empilées"
 
@@ -1337,7 +1389,7 @@ msgstr "Réessayer"
 msgid "Tu"
 msgstr "Ma"
 
-#: src/config/GeminiEnterpriseModal.ts:66
+#: src/config/GeminiEnterpriseModal.ts:77
 msgid "Unit Economics"
 msgstr "Économie unitaire"
 
@@ -1378,7 +1430,7 @@ msgstr "Aperçu de l'Objet Utilisateur"
 msgid "User Type"
 msgstr "Type d'Utilisateur"
 
-#: src/config/GeminiEnterpriseModal.ts:84
+#: src/config/GeminiEnterpriseModal.ts:95
 msgid "Using monthly revenue over the past 24 months, forecast the next 3 months of sales and plot the trend."
 msgstr "À partir du chiffre d'affaires mensuel des 24 derniers mois, prévoyez les ventes des 3 prochains mois et tracez la tendance."
 
@@ -1414,7 +1466,7 @@ msgstr "Tableaux de bord et rapports analytiques visuels."
 msgid "Warehouse West fulfilled 142 expedited priority shipments."
 msgstr "L'entrepôt Ouest a traité 142 expéditions prioritaires urgentes."
 
-#: src/config/GlobalLookerContainer.ts:5
+#: src/config/GlobalLookerContainer.ts:6
 msgid "Warmbooting Looker Session..."
 msgstr "Redémarrage à chaud de la session Looker..."
 
@@ -1434,27 +1486,27 @@ msgstr "Me"
 msgid "Welcome Back"
 msgstr "Bon Retour"
 
-#: src/config/GeminiEnterpriseModal.ts:83
+#: src/config/GeminiEnterpriseModal.ts:94
 msgid "Which 10 products generate the highest total sales, and how do their retail prices compare to cost?"
 msgstr "Quels sont les 10 produits qui génèrent les ventes totales les plus élevées, et comment leurs prix de détail se comparent-ils au coût ?"
 
-#: src/config/GeminiEnterpriseModal.ts:86
+#: src/config/GeminiEnterpriseModal.ts:97
 msgid "Which brand am I currently viewing, and what are my top 5 best-selling products and total revenue?"
 msgstr "Quelle marque est-ce que je consulte actuellement, et quels sont mes 5 produits les plus vendus ainsi que mon chiffre d'affaires total ?"
 
-#: src/config/GeminiEnterpriseModal.ts:87
+#: src/config/GeminiEnterpriseModal.ts:98
 msgid "Which competitor brands in shoppers' carts most often lead to co-purchases of our products, and which of our items win?"
 msgstr "Quelles marques concurrentes dans le panier des acheteurs entraînent le plus souvent des achats groupés de nos produits, et quels articles gagnent ?"
 
-#: src/config/GeminiEnterpriseModal.ts:90
+#: src/config/GeminiEnterpriseModal.ts:101
 msgid "Which online product categories and US states drive the most physical retail store visits?"
 msgstr "Quelles catégories de produits en ligne et quels États américains génèrent le plus de visites en magasin physique ?"
 
-#: src/config/GeminiEnterpriseModal.ts:88
+#: src/config/GeminiEnterpriseModal.ts:99
 msgid "Which product pairs have the highest Jaccard co-purchase affinity score for bundle merchandising?"
 msgstr "Quelles paires de produits présentent le score d'affinité d'achat groupé de Jaccard le plus élevé pour le merchandising par lots ?"
 
-#: src/config/GeminiEnterpriseModal.ts:81
+#: src/config/GeminiEnterpriseModal.ts:92
 msgid "Who are our top 10 loyal customers by total revenue, and which cities are they in?"
 msgstr "Qui sont nos 10 meilleurs clients fidèles par chiffre d'affaires total, et dans quelles villes se trouvent-ils ?"
 

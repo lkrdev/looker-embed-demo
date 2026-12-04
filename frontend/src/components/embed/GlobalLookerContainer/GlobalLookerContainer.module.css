@@ -4,10 +4,20 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--glass-bg);
-  backdrop-filter: blur(4px);
+  background: var(--surface);
   z-index: 10;
   border-radius: var(--radius-xl);
+}
+
+.lookerErrorOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  padding: var(--space-6);
+  text-align: center;
 }
 
 .embedErrorAlert {
@@ -21,9 +31,11 @@
 }
 
 .lookerIframeContainer {
-  flex-grow: 1;
+  flex: 1 1 0%;
+  min-height: 0;
   height: 100%;
   width: 100%;
+  background-color: var(--surface);
   border-radius: var(--radius-xl);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -34,6 +46,11 @@
 
 .lookerIframeContainer.blurActive {
   filter: blur(3px);
+  pointer-events: none;
+}
+
+.iframeHidden {
+  opacity: 0;
   pointer-events: none;
 }
 

@@ -34,11 +34,13 @@ export function useIframeAnchorOverlay(
       })
     }
 
-    // Observe size changes of the anchor element
+    // Observe size changes of the anchor element and its .portal-pane parent
     const observer = new ResizeObserver(() => {
       updatePosition()
     })
     observer.observe(iframeAnchor)
+    const parent = iframeAnchor.closest('.portal-pane')
+    if (parent) observer.observe(parent)
 
     // Run layout calculations
     updatePosition()

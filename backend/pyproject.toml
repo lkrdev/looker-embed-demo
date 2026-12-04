@@ -28,3 +28,7 @@ pythonpath = ["."]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
+
+[tool.uv]
+# ponytail: FastAPI 0.165.1 calls opentelemetry._logs.get_logger with positional args removed in opentelemetry-api 1.46.0; remove once FastAPI fixes upstream.
+constraint-dependencies = ["opentelemetry-api<1.46.0"]

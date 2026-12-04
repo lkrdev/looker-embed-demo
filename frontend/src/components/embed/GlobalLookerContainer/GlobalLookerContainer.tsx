@@ -6,7 +6,11 @@ import { SourceHighlighter } from '../SourceHighlighter'
 import type { GlobalLookerContainerProps } from '../../../types'
 import { useIframeAnchorOverlay } from '../../../hooks'
 import { useLingui } from '@lingui/react'
-import { GlobalLookerContainer as GlobalLookerContainerText } from '../../../config/GlobalLookerContainer'
+import {
+  GlobalLookerContainer as GlobalLookerContainerText,
+  SEEDING_STATUS_MESSAGES,
+} from '../../../config/GlobalLookerContainer'
+import type { CaSeedingStatus } from '../../../utils/streamLookerChat'
 import styles from './GlobalLookerContainer.module.css'
 
 export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
@@ -25,11 +29,15 @@ export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
     isFiltering,
     isNavigating,
     navigateIframe,
+    resetConnection,
+    seedingStatus,
     dashboardUrl,
     embedTheme,
   } = usePortal()
 
   const style = useIframeAnchorOverlay(iframeAnchor, isVisible)
+  const isBusy = connectionState === 'connecting' || isNavigating || Boolean(seedingStatus)
+  const isConnectionError = connectionState === 'error' && Boolean(embedError)
 
   // Initialize the shared preloaded iframe once container is mounted
   useEffect(() => {
@@ -54,27 +62,49 @@ export const GlobalLookerContainer: React.FC<GlobalLookerContainerProps> = ({
 
   return (
     <div style={style}>
-      <div className="relative flex-grow flex-col h-full w-full">
-        {(connectionState === 'connecting' || isNavigating) && (
+      <div className="relative flex-grow flex-col h-full w-full" style={{ minHeight: 0 }}>
+        {isBusy && (
           <div className={`${styles.lookerLoadingOverlay} looker-loading-overlay flex-center gap-2`}>
             <div className="spinner" />
-            <span>{isNavigating ? i18n._(GlobalLookerContainerText.LOADING_CONTENT) : i18n._(GlobalLookerContainerText.WARMBOOTING_SESSION)}</span>
+            <span>
+              {seedingStatus
+                ? i18n._(SEEDING_STATUS_MESSAGES[seedingStatus as CaSeedingStatus] ?? seedingStatus)
+                : isNavigating
+                  ? i18n._(GlobalLookerContainerText.LOADING_CONTENT)
+                  : i18n._(GlobalLookerContainerText.WARMBOOTING_SESSION)}
+            </span>
           </div>
         )}
 
-        {embedError && (
-          <div className={`${styles.embedErrorAlert} embed-error-alert`}>
-            <strong>{i18n._(GlobalLookerContainerText.EMBED_ERROR_PREFIX)}</strong> {embedError}
+        {isConnectionError ? (
+          <div className={`${styles.lookerErrorOverlay} flex-col flex-center gap-3`}>
+            <div className={`${styles.embedErrorAlert} embed-error-alert mb-0`}>
+              <strong>{i18n._(GlobalLookerContainerText.EMBED_ERROR_PREFIX)}</strong> {embedError}
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary rounded-full"
+              onClick={resetConnection}
+            >
+              {i18n._(GlobalLookerContainerText.RETRY)}
+            </button>
           </div>
+        ) : (
+          embedError && (
+            <div className={`${styles.embedErrorAlert} embed-error-alert`}>
+              <strong>{i18n._(GlobalLookerContainerText.EMBED_ERROR_PREFIX)}</strong> {embedError}
+            </div>
+          )
         )}
 
         <SourceHighlighter
           sourceType="iframe"
           className="flex-grow flex-col h-full w-full"
+          style={{ minHeight: 0 }}
         >
           <div
             ref={containerRef}
-            className={`${styles.lookerIframeContainer} looker-iframe-container ${isFiltering ? styles.blurActive : ''}`}
+            className={`${styles.lookerIframeContainer} looker-iframe-container ${isFiltering ? styles.blurActive : ''} ${isBusy || isConnectionError ? styles.iframeHidden : ''}`}
           />
         </SourceHighlighter>
       </div>

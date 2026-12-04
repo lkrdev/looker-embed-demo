@@ -571,6 +571,7 @@ async def ge_oauth_authorize_submit(
         if resolved_uid:
             upgraded_user = LookerUser(
                 looker_user_id=resolved_uid,
+                external_user_id=external_user_id,
                 role_id="gemini",
                 permissions=ROLE_PERMISSIONS["gemini"],
                 models=models,

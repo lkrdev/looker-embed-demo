@@ -1,4 +1,4 @@
-import { useRouterState } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react'
 import { ROUTE_BREADCRUMB_MAPPINGS } from '../../../config/constants'
 import { Navbar as NavbarText } from '../../../config/Navbar'
@@ -20,7 +20,9 @@ export function Navbar({}: NavbarProps) {
   return (
     <header className={`${styles.portalNavbar} portal-navbar`}>
       <div className={styles.navbarBreadcrumb}>
-        <span className={styles.breadcrumbRoot}>{i18n._(NavbarText.PORTAL)}</span>
+        <Link to="/" viewTransition className={styles.breadcrumbRoot}>
+          {i18n._(NavbarText.PORTAL)}
+        </Link>
         <span className={styles.breadcrumbSeparator}>/</span>
         <span className="breadcrumb-current text-primary font-medium">{getBreadcrumb()}</span>
       </div>

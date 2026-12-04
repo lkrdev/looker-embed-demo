@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { streamLookerChat } from '../../utils/streamLookerChat';
+import { seedLookerConversation, streamLookerChat } from '../../utils/streamLookerChat';
 
 // Helper to create a mock ReadableStream that yields string chunks
 function createMockStream(chunks: string[]) {
@@ -125,5 +125,112 @@ describe('streamLookerChat', () => {
 
     expect(cancelCalled).toBe(true);
     expect(messagesReceived).toHaveLength(0);
+  });
+
+  it('requests /api/agents/chat?raw=true when raw is true', async () => {
+    const streamBody = createMockStream(['data: {"id":"raw1"}\n\n']);
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, body: streamBody });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await streamLookerChat({
+      sdk: {},
+      body: { conversation_id: 'conv_raw', user_message: 'hi' },
+      raw: true,
+      onMessage: vi.fn(),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/agents\/chat\?raw=true$/),
+      expect.any(Object)
+    );
+  });
+});
+
+describe('seedLookerConversation', () => {
+  it('creates conversation, streams raw blocks with live status, persists messages, and returns id', async () => {
+    const streamBody = createMockStream([
+      'data: {"systemMessage":{"data":{"query":{"looker":{"model":"m","explore":"e"}}}}}\n\n',
+      'data: {"systemMessage":{"text":{"parts":["Revenue by channel"]}}}\n\n',
+    ]);
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, body: streamBody });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const mockSdk: any = {
+      ok: vi.fn((p) => p),
+      authSession: { getToken: vi.fn().mockResolvedValue('tok_123') },
+      create_conversation: vi.fn().mockResolvedValue({ id: 'conv_999' }),
+      create_conversation_message: vi.fn().mockResolvedValue([]),
+    };
+
+    const statuses: string[] = [];
+    const convId = await seedLookerConversation({
+      sdk: mockSdk,
+      question: 'Show share of revenue by channel.',
+      agentId: 'ea126',
+      language: 'Spanish',
+      onStatus: (s) => statuses.push(s),
+    });
+
+    expect(convId).toBe('conv_999');
+    expect(mockSdk.create_conversation).toHaveBeenCalledWith({
+      agent_id: 'ea126',
+      name: 'Show share of revenue by channel.',
+    });
+    const convArg = mockSdk.create_conversation.mock.calls[0][0];
+    expect(convArg).not.toHaveProperty('category');
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/agents\/chat\?raw=true$/),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          conversation_id: 'conv_999',
+          user_message:
+            'Show share of revenue by channel.\n\n[Instruction: Please respond in Spanish.]',
+        }),
+      })
+    );
+
+    expect(statuses).toEqual([
+      'creating',
+      'sending',
+      'running_query',
+      'drafting_answer',
+      'saving',
+    ]);
+
+    expect(mockSdk.create_conversation_message).toHaveBeenCalledTimes(1);
+    const [persistedConvId, persistedBody] =
+      mockSdk.create_conversation_message.mock.calls[0];
+    expect(persistedConvId).toBe('conv_999');
+    expect(persistedBody.messages).toHaveLength(3);
+    expect(persistedBody.messages[0].type).toBe('user');
+    expect(persistedBody.messages[0].message.userMessage.text).toBe(
+      'Show share of revenue by channel.'
+    );
+  });
+
+  it('rejects and skips persisting on upstream error block without system messages', async () => {
+    const streamBody = createMockStream([
+      'data: {"error":{"code":502,"message":"bad gateway"}}\n\n',
+    ]);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, body: streamBody }));
+
+    const mockSdk: any = {
+      ok: vi.fn((p) => p),
+      authSession: { getToken: vi.fn().mockResolvedValue('tok_123') },
+      create_conversation: vi.fn().mockResolvedValue({ id: 'conv_999' }),
+      create_conversation_message: vi.fn().mockResolvedValue([]),
+    };
+
+    await expect(
+      seedLookerConversation({
+        sdk: mockSdk,
+        question: 'Show share of revenue by channel.',
+        agentId: 'ea126',
+      })
+    ).rejects.toThrow('bad gateway');
+
+    expect(mockSdk.create_conversation_message).not.toHaveBeenCalled();
   });
 });
