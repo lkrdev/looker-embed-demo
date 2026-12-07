@@ -792,7 +792,7 @@ async def _proxy_looker_a2a(
         "Accept-Encoding": "identity",
     }
     for hdr in ("A2A-Extensions", "X-A2A-Extensions", "A2A-Version"):
-        vals = request.headers.getlist(hdr)
+        vals = [v.strip() for v in request.headers.getlist(hdr) if v.strip()]
         if vals:
             upstream_headers[hdr] = ", ".join(vals)
 
