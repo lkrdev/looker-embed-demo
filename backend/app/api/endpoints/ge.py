@@ -791,11 +791,19 @@ async def _proxy_looker_a2a(
         "Accept": request.headers.get("accept", "text/event-stream, application/json"),
         "Accept-Encoding": "identity",
     }
+    for hdr in ("A2A-Extensions", "X-A2A-Extensions", "A2A-Version"):
+        vals = request.headers.getlist(hdr)
+        if vals:
+            upstream_headers[hdr] = ", ".join(vals)
 
     client = httpx.AsyncClient(timeout=180.0)
     try:
         req = client.build_request(
-            "POST", upstream_url, headers=upstream_headers, content=raw_body
+            "POST",
+            upstream_url,
+            params=list(request.query_params.multi_items()),
+            headers=upstream_headers,
+            content=raw_body,
         )
         resp = await client.send(req, stream=True)
     except Exception:

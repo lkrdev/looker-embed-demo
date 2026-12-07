@@ -212,6 +212,58 @@ def test_a2a_stream_propagates_401_for_token_refresh():
         app.dependency_overrides.pop(get_looker_service, None)
 
 
+def test_a2a_stream_forwards_query_params_and_a2a_headers():
+    mock_svc = MagicMock()
+    captured: list[httpx.Request] = []
+
+    def fake_handler(req: httpx.Request) -> httpx.Response:
+        captured.append(req)
+
+        async def _sse():
+            yield b"data: {}\n\n"
+
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=_sse(),
+        )
+
+    mock_transport = httpx.MockTransport(fake_handler)
+    orig_client = httpx.AsyncClient
+
+    app.dependency_overrides[get_looker_service] = lambda: mock_svc
+    try:
+        with patch(
+            "app.api.endpoints.ge.httpx.AsyncClient",
+            side_effect=lambda **kw: orig_client(transport=mock_transport, **kw),
+        ):
+            client = TestClient(app)
+            resp = client.post(
+                "/api/ge/a2a/agents/agent123/chat/v1/message:stream?alt=sse",
+                headers={
+                    "Authorization": "Bearer live_tok",
+                    "A2A-Extensions": "https://a2ui.org/a2a-extension/a2ui/v0.8",
+                    "X-A2A-Extensions": "https://a2ui.org/a2a-extension/a2ui/v0.8",
+                    "A2A-Version": "0.3",
+                },
+                json={"message": {"content": [{"text": "Hi"}]}},
+            )
+            assert resp.status_code == 200
+            assert len(captured) == 1
+            assert captured[0].url.params["alt"] == "sse"
+            assert (
+                captured[0].headers["a2a-extensions"]
+                == "https://a2ui.org/a2a-extension/a2ui/v0.8"
+            )
+            assert (
+                captured[0].headers["x-a2a-extensions"]
+                == "https://a2ui.org/a2a-extension/a2ui/v0.8"
+            )
+            assert captured[0].headers["a2a-version"] == "0.3"
+    finally:
+        app.dependency_overrides.pop(get_looker_service, None)
+
+
 def test_agent_info_discovers_bq_graph_agent_and_cloud_run_sa():
     _agent_info_cache.clear()
     mock_svc = MagicMock()
