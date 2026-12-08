@@ -647,7 +647,6 @@ msgid "Gemini Embed User"
 msgstr "Gemini埋め込みユーザー"
 
 #: src/config/GeminiEnterpriseModal.ts:6
-#: src/config/SettingsDialog.ts:20
 msgid "Gemini Enterprise"
 msgstr "Gemini Enterprise"
 
@@ -721,8 +720,8 @@ msgstr "エージェントをインストール"
 #~ msgstr "ご自身の Gemini Enterprise にエージェントをインストール"
 
 #: src/config/SettingsDialog.ts:21
-msgid "Install agent in your own Gemini Enterprise"
-msgstr "ご自身の Gemini Enterprise にエージェントをインストール"
+#~ msgid "Install agent in your own Gemini Enterprise"
+#~ msgstr "ご自身の Gemini Enterprise にエージェントをインストール"
 
 #: src/config/GeminiEnterpriseModal.ts:5
 #: src/config/GeminiEnterpriseModal.ts:7
