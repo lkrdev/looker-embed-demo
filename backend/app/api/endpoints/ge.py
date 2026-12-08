@@ -1275,8 +1275,12 @@ async def install_ge_agent(
         if reg_resp.status_code >= 400:
             try:
                 await client.delete(f"{de_base}/{canonical_auth_res}", headers=headers)
-            except httpx.HTTPError:
-                pass
+            except httpx.HTTPError as err:
+                logger.warning(
+                    "Failed to delete orphaned authorization %s: %s",
+                    canonical_auth_res,
+                    err,
+                )
             code, friendly = format_ge_install_error(
                 reg_resp.text, sa_email, proj, eng, loc
             )
