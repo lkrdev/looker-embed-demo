@@ -315,6 +315,7 @@ def test_install_points_oauth_to_public_base_url_and_formats_errors():
     }
     mock_svc.search_agents.return_value = []
     captured: list[httpx.Request] = []
+    fail_agent_reg = False
 
     def fake_de_handler(req: httpx.Request) -> httpx.Response:
         captured.append(req)
@@ -323,14 +324,17 @@ def test_install_points_oauth_to_public_base_url_and_formats_errors():
             return httpx.Response(200, json={"access_token": "sa_token_xyz"})
         if url.endswith("/computeMetadata/v1/instance/service-accounts/default/email"):
             return httpx.Response(200, text="test-installer@example-project.iam.gserviceaccount.com")
-        if "/authorizations/" in url and req.method == "GET":
-            return httpx.Response(404, json={"error": "not found"})
-        if "authorizationId=" in url:
+        if req.method == "POST" and "authorizationId=" in url:
+            auth_id = req.url.params["authorizationId"]
             return httpx.Response(
                 200,
-                json={"name": "projects/123456/locations/global/authorizations/looker-demo-auth"},
+                json={"name": f"projects/123456/locations/global/authorizations/{auth_id}"},
             )
-        if url.endswith("/assistants/default_assistant/agents"):
+        if req.method == "DELETE" and "/authorizations/" in url:
+            return httpx.Response(200, json={})
+        if req.method == "POST" and url.endswith("/assistants/default_assistant/agents"):
+            if fail_agent_reg:
+                return httpx.Response(400, json={"error": {"code": 400, "message": "failed to register agent"}})
             return httpx.Response(200, json={"name": "projects/123456/agents/ag1"})
         return httpx.Response(500, text=url)
 
@@ -353,20 +357,35 @@ def test_install_points_oauth_to_public_base_url_and_formats_errors():
             ),
         ):
             client = TestClient(app)
-            ok_res = client.post(
-                "/api/ge/install",
-                json={
-                    "project": "my-gcp-project",
-                    "location": "global",
-                    "engine_id": "eng1",
-                },
-            )
+            payload = {
+                "project": "my-gcp-project",
+                "location": "global",
+                "engine_id": "eng1",
+            }
+            ok_res = client.post("/api/ge/install", json=payload)
             assert ok_res.status_code == 200, ok_res.text
             assert ok_res.json()["public_origin"] == "https://portal.example.com"
+            assert client.post("/api/ge/install", json=payload).status_code == 200
 
-            auth_post = [r for r in captured if "authorizationId=" in str(r.url)][0]
-            assert "https://portal.example.com/api/ge/oauth/authorize" in auth_post.content.decode()
-            assert "googledemo2.cloud.looker.com/auth" not in auth_post.content.decode()
+            auth_posts = [r for r in captured if r.method == "POST" and "authorizationId=" in str(r.url)]
+            assert len(auth_posts) == 2
+            assert auth_posts[0].url.params["authorizationId"] != auth_posts[1].url.params["authorizationId"]
+            assert all(len(r.url.params["authorizationId"]) <= 63 for r in auth_posts)
+            assert not any(r.method in ("GET", "PATCH") and "/authorizations/" in str(r.url) for r in captured)
+            assert "https://portal.example.com/api/ge/oauth/authorize" in auth_posts[0].content.decode()
+            assert "googledemo2.cloud.looker.com/auth" not in auth_posts[0].content.decode()
+
+            fail_agent_reg = True
+            assert client.post("/api/ge/install", json=payload).status_code == 400
+            failed_auth_id = [
+                r.url.params["authorizationId"]
+                for r in captured
+                if r.method == "POST" and "authorizationId=" in str(r.url)
+            ][-1]
+            assert any(
+                r.method == "DELETE" and str(r.url).endswith(f"/authorizations/{failed_auth_id}")
+                for r in captured
+            )
 
         raw_rpc_err = (
             'Discovery Engine Authorization failed: { "error": { "code": 401, '

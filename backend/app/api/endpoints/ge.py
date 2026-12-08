@@ -1029,7 +1029,8 @@ def build_ge_registration_specs(
 
     host_hash = hashlib.sha256(public_origin.encode()).hexdigest()[:8]
     agent_hash = hashlib.sha256(agent_id.encode()).hexdigest()[:8]
-    auth_id = f"looker-demo-{host_hash}-{agent_hash}"
+    # Discovery Engine tombstones Authorization ownership on agent delete, so each install needs a fresh ID.
+    auth_id = f"looker-demo-{host_hash}-{agent_hash}-{uuid.uuid4().hex[:8]}"
 
     card: dict[str, Any] = {
         "protocolVersion": "0.3.0",
@@ -1250,20 +1251,12 @@ async def install_ge_agent(
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         auth_path = f"projects/{proj}/locations/{loc}/authorizations/{specs['auth_id']}"
-        get_auth_resp = await client.get(f"{de_base}/{auth_path}", headers=headers)
-        if get_auth_resp.status_code == 200:
-            auth_resp = await client.patch(
-                f"{de_base}/{auth_path}?updateMask=serverSideOauth2",
-                headers=headers,
-                json=specs["auth_resource_body"],
-            )
-        else:
-            auth_resp = await client.post(
-                f"{de_base}/projects/{proj}/locations/{loc}/authorizations",
-                params={"authorizationId": specs["auth_id"]},
-                headers=headers,
-                json=specs["auth_resource_body"],
-            )
+        auth_resp = await client.post(
+            f"{de_base}/projects/{proj}/locations/{loc}/authorizations",
+            params={"authorizationId": specs["auth_id"]},
+            headers=headers,
+            json=specs["auth_resource_body"],
+        )
         if auth_resp.status_code >= 400:
             code, friendly = format_ge_install_error(
                 auth_resp.text, sa_email, proj, eng, loc
@@ -1280,6 +1273,14 @@ async def install_ge_agent(
             agents_url, headers=headers, json=specs["agent_body"](canonical_auth_res)
         )
         if reg_resp.status_code >= 400:
+            try:
+                await client.delete(f"{de_base}/{canonical_auth_res}", headers=headers)
+            except httpx.HTTPError as err:
+                logger.warning(
+                    "Failed to delete orphaned authorization %s: %s",
+                    canonical_auth_res,
+                    err,
+                )
             code, friendly = format_ge_install_error(
                 reg_resp.text, sa_email, proj, eng, loc
             )
