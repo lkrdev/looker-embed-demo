@@ -163,7 +163,8 @@
   color: var(--text-muted);
 }
 
-.subtle .chipCard:hover {
+.subtle .chipCard:hover,
+.subtle .chipCard:focus-within {
   background-color: var(--surface);
   border-color: transparent;
   color: var(--text);

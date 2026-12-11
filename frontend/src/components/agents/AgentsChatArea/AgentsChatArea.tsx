@@ -163,7 +163,7 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
       <button
         type="button"
         onClick={onStopStreaming}
-        style={{ backgroundColor: '#e53935', color: '#fff', borderRadius: '50%', padding: '8px', display: 'flex', border: 'none', cursor: 'pointer' }}
+        style={{ backgroundColor: 'var(--error, #e53935)', color: 'var(--primary-foreground, #fff)', borderRadius: '50%', padding: '8px', display: 'flex', border: 'none', cursor: 'pointer' }}
         title="Stop generation"
       >
         <Square size={16} />
@@ -204,7 +204,7 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
                 aria-label={i18n._(GeminiEnterpriseModalText.LABEL_AGENT)}
               >
                 {agents.map((ag) => {
-                  const isSelected = (currentAgent?.agent_id ?? selectedAgentId) === ag.agent_id;
+                  const isSelected = currentAgent?.agent_id === ag.agent_id;
                   return (
                     <button
                       key={ag.agent_id}
