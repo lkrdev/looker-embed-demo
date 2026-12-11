@@ -158,35 +158,74 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
     }
   }
 
-  const renderInputForm = () => (
+  const renderSendButton = () =>
+    isChatting ? (
+      <button
+        type="button"
+        onClick={onStopStreaming}
+        style={{ backgroundColor: '#e53935', color: '#fff', borderRadius: '50%', padding: '8px', display: 'flex', border: 'none', cursor: 'pointer' }}
+        title="Stop generation"
+      >
+        <Square size={16} />
+      </button>
+    ) : (
+      <button
+        type="submit"
+        disabled={!inputText.trim()}
+        className={`${styles.agentsGeminiSendBtn} ${inputText.trim() ? styles.active : ''}`}
+        title={i18n._(AgentsChatAreaText.SEND_MESSAGE)}
+      >
+        <Send size={16} />
+      </button>
+    );
+
+  const showAgentPicker = agents.length > 1 && Boolean(onSelectAgent);
+
+  const renderInputForm = (isEmptyHero = false) => (
     <div className={styles.agentsGeminiInputWrapper}>
-      <form onSubmit={handleSend} className={styles.agentsGeminiInputPill}>
+      <form
+        onSubmit={handleSend}
+        className={isEmptyHero ? styles.agentsGeminiHeroPill : styles.agentsGeminiInputPill}
+      >
         <input
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder={i18n._(AgentsChatAreaText.INPUT_PLACEHOLDER)}
           disabled={isChatting}
-          className={styles.agentsGeminiInputField}
+          className={`${styles.agentsGeminiInputField} ${isEmptyHero ? styles.agentsGeminiHeroField : ''}`}
         />
-        {isChatting ? (
-          <button
-            type="button"
-            onClick={onStopStreaming}
-            style={{ backgroundColor: '#e53935', color: '#fff', borderRadius: '50%', padding: '8px', display: 'flex', border: 'none', cursor: 'pointer' }}
-            title="Stop generation"
-          >
-            <Square size={16} />
-          </button>
+        {isEmptyHero ? (
+          <div className={styles.agentsHeroFooter}>
+            {showAgentPicker && (
+              <div
+                className={styles.agentPickerGroup}
+                role="radiogroup"
+                aria-label={i18n._(GeminiEnterpriseModalText.LABEL_AGENT)}
+              >
+                {agents.map((ag) => {
+                  const isSelected = (currentAgent?.agent_id ?? selectedAgentId) === ag.agent_id;
+                  return (
+                    <button
+                      key={ag.agent_id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`${styles.agentPickerBtn} ${
+                        isSelected ? styles.agentPickerBtnActive : ''
+                      }`}
+                      onClick={() => onSelectAgent?.(ag.agent_id)}
+                    >
+                      {getLocalizedAgentName(i18n, ag.name)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {renderSendButton()}
+          </div>
         ) : (
-          <button
-            type="submit"
-            disabled={!inputText.trim()}
-            className={styles.agentsGeminiSendBtn}
-            title={i18n._(AgentsChatAreaText.SEND_MESSAGE)}
-          >
-            <Send size={16} />
-          </button>
+          renderSendButton()
         )}
       </form>
     </div>
@@ -230,48 +269,18 @@ export const AgentsChatArea: React.FC<AgentsChatAreaProps> = ({
             {i18n._(AgentsChatAreaText.GREETING)}
           </div>
 
-          {agents.length > 1 && onSelectAgent && (
-            <div
-              className={styles.agentPickerGroup}
-              role="radiogroup"
-              aria-label={i18n._(GeminiEnterpriseModalText.LABEL_AGENT)}
-            >
-              {agents.map((ag) => {
-                const isSelected = (currentAgent?.agent_id ?? selectedAgentId) === ag.agent_id;
-                return (
-                  <button
-                    key={ag.agent_id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`${styles.agentPickerBtn} ${
-                      isSelected ? styles.agentPickerBtnActive : ''
-                    }`}
-                    onClick={() => onSelectAgent(ag.agent_id)}
-                  >
-                    {getLocalizedAgentName(i18n, ag.name)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {renderInputForm()}
+          {renderInputForm(true)}
 
           {emptyPrompts.length > 0 && (
             <div className={styles.emptyPromptsSection}>
               <div className={styles.emptyPromptsHeader}>
                 <span className={styles.emptyPromptsTitle}>
-                  {currentAgent
-                    ? `${i18n._(GeminiEnterpriseModalText.SECTION_PREFIX)} ${getLocalizedAgentName(i18n, currentAgent.name)}`
-                    : i18n._(GeminiEnterpriseModalText.CHIPS_EMPTY_HEADER)}
-                </span>
-                <span className={styles.emptyPromptsHint}>
-                  {i18n._(GeminiEnterpriseModalText.CHIPS_EMPTY_HINT)}
+                  {i18n._(GeminiEnterpriseModalText.CHIPS_EMPTY_HEADER)}
                 </span>
               </div>
               <GoldenQueryChips
                 prompts={emptyPrompts}
+                subtle
                 onSelectPrompt={(q) => {
                   if (!isChatting) {
                     onSendMessage(q, currentAgent?.agent_id || selectedAgentId);

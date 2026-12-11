@@ -13,12 +13,14 @@ interface GoldenQueryChipsProps {
   prompts: GoldenQueryPrompt[];
   onSelectPrompt?: (question: string) => void;
   compact?: boolean;
+  subtle?: boolean;
 }
 
 export const GoldenQueryChips: React.FC<GoldenQueryChipsProps> = ({
   prompts,
   onSelectPrompt,
   compact = false,
+  subtle = false,
 }) => {
   const { i18n } = useLingui();
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -37,7 +39,11 @@ export const GoldenQueryChips: React.FC<GoldenQueryChipsProps> = ({
   };
 
   return (
-    <div className={`${styles.chipsGrid} ${compact ? styles.compact : ""}`}>
+    <div
+      className={`${styles.chipsGrid} ${compact ? styles.compact : ""} ${
+        subtle ? styles.subtle : ""
+      }`}
+    >
       {prompts.map((item, idx) => {
         const isCopied = copiedIdx === idx;
         const localizedQuestion = PROMPT_TEXT_TRANSLATIONS[item.question]
