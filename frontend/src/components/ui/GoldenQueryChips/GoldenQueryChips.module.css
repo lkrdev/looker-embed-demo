@@ -139,11 +139,17 @@
   transition: all var(--transition-fast);
 }
 
-.chipCard:hover .copyBtn,
 .chipCard:focus-within .copyBtn,
 .copyBtn.copiedBtn {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .chipCard:hover .copyBtn {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .copyBtn:hover {
