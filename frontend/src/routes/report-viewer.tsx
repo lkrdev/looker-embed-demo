@@ -518,7 +518,7 @@ function ReportViewer() {
         if (groupDashMatch) {
           setIsGroupDashboardsOpen(true)
           if (isNewKey && search.tab !== 'group') {
-            navigate({ search: { ...search, tab: 'group' }, replace: true })
+            navigate({ search: (prev) => ({ ...prev, tab: 'group' }), replace: true })
           }
         }
         setSelectedReport((prev) =>
@@ -548,7 +548,7 @@ function ReportViewer() {
         if (groupLook) {
           setIsGroupLooksOpen(true)
           if (isNewKey && search.tab !== 'group') {
-            navigate({ search: { ...search, tab: 'group' }, replace: true })
+            navigate({ search: (prev) => ({ ...prev, tab: 'group' }), replace: true })
           }
         }
         setSelectedReport((prev) =>
@@ -576,7 +576,10 @@ function ReportViewer() {
     lastHydratedKeyRef.current = ''
     setSelectedReport(null)
   }, [
-    search,
+    search.dashboard,
+    search.look,
+    search.explore,
+    search.tab,
     isSharedLoading,
     isPersonalLoading,
     isGroupLoading,
