@@ -9,6 +9,7 @@ from app.core.cookies import (
     COOKIE_ACCESS_TOKEN,
     COOKIE_EMBED_TOKENS,
     COOKIE_MAX_AGE_SHORT,
+    clear_session_cookies,
     set_looker_user_cookie,
 )
 from app.core.security import decrypt_token
@@ -46,6 +47,8 @@ def looker_login(
     if body_req is None:
         body_req = LookerLoginRequest()
 
+    external_group_id = body_req.brand
+
     looker_user_id = getattr(request.state, "looker_user_id", None)
     if not looker_user_id:
         external_user_id = getattr(request.state, "external_user_id", None)
@@ -60,6 +63,7 @@ def looker_login(
             external_user_id=external_user_id,
             permissions=ROLE_PERMISSIONS["explorer"],
             user_agent=user_agent,
+            external_group_id=external_group_id,
         )
 
     if not looker_user_id:
@@ -77,6 +81,7 @@ def looker_login(
         permissions=permissions,
         models=DEFAULT_LOOKER_MODELS,
         group_ids=DEFAULT_LOOKER_GROUP_IDS,
+        external_group_id=external_group_id,
         user_attributes={
             "locale": body_req.locale,
             "brand": body_req.brand,
@@ -93,18 +98,7 @@ def looker_login(
     # Construct the JSONResponse and attach the cookie
     res = JSONResponse(res_body)
     set_looker_user_cookie(res, looker_user)
-    res.delete_cookie(
-        key=COOKIE_EMBED_TOKENS,
-        secure=True,
-        httponly=True,
-        samesite="strict",
-    )
-    res.delete_cookie(
-        key=COOKIE_ACCESS_TOKEN,
-        secure=True,
-        httponly=True,
-        samesite="strict",
-    )
+    clear_session_cookies(res, include_user=False)
     return res
 
 
@@ -204,15 +198,12 @@ def acquire_embed_session(
     session_length = 3600
     # Reusing external user ID preserves the Looker user id and updates session permissions.
     force_logout_login = False
-    permissions = ROLE_PERMISSIONS["viewer"]
-    user_models = DEFAULT_LOOKER_MODELS
-    user_groups = DEFAULT_LOOKER_GROUP_IDS
-    user_attrs = {}
 
     if looker_user:
         permissions = looker_user.permissions
         user_models = looker_user.models
-        user_groups = getattr(looker_user, "group_ids", DEFAULT_LOOKER_GROUP_IDS)
+        user_groups = looker_user.group_ids
+        user_external_group_id = looker_user.external_group_id
         user_attrs = looker_user.user_attributes
     elif body_req:
         first_name = body_req.first_name
@@ -221,8 +212,13 @@ def acquire_embed_session(
         force_logout_login = body_req.force_logout_login
         permissions = body_req.get_permissions()
         user_models = body_req.models
-        user_groups = getattr(body_req, "group_ids", DEFAULT_LOOKER_GROUP_IDS)
+        user_groups = body_req.group_ids
+        user_external_group_id = body_req.external_group_id
         user_attrs = body_req.user_attributes
+    else:
+        raise HTTPException(
+            status_code=401, detail="Session expired. Please log in again."
+        )
 
     existing_cookie = request.cookies.get(COOKIE_EMBED_TOKENS)
     session_ref = None
@@ -244,6 +240,7 @@ def acquire_embed_session(
             permissions=permissions,
             models=user_models,
             group_ids=user_groups,
+            external_group_id=user_external_group_id,
             user_attributes=user_attrs,
             session_reference_token=session_ref,
             user_agent=user_agent,

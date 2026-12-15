@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '../config/constants'
 import { ROLE_ID_MAPPINGS, LANGUAGE_LOCALE_MAPPINGS } from '../config/constants'
 import type { EmbedType } from '../types'
+import { throwIfUnauthorized } from '../utils/auth'
 import { lookerBrowserSdk, CustomEmbedSession } from './LookerBrowserSDK'
 
 export function configureCookielessSDK(
@@ -20,6 +21,7 @@ export function configureCookielessSDK(
           credentials: 'include', // Crucial to pass HttpOnly configuration/identity cookies
         }
       )
+      throwIfUnauthorized(response)
       if (!response.ok)
         throw new Error('Failed to acquire cookieless embed session')
       if (!getActive()) throw new Error('Embed SDK connection aborted')
@@ -39,6 +41,7 @@ export function configureCookielessSDK(
           credentials: 'include', // Crucial to pass HttpOnly tokens cookies
         }
       )
+      throwIfUnauthorized(response)
       if (!response.ok)
         throw new Error('Failed to refresh cookieless embed tokens')
       if (!getActive()) throw new Error('Embed SDK connection aborted')

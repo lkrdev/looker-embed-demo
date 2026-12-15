@@ -86,6 +86,108 @@
   margin-bottom: 0;
 }
 
+.scopeToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.scopeToggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.scopeToggleBtn:hover {
+  color: var(--text);
+}
+
+.scopeToggleBtn.active {
+  background-color: var(--background);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.scopeToggleLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scopeCountBadge {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-hover);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.scopeToggleBtn.active .scopeCountBadge {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.reportErrorBanner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--error);
+  background-color: var(--error-light);
+  color: var(--error);
+  font-size: 11px;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.reportErrorText {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.reportErrorDismissBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.reportErrorDismissBtn:hover {
+  opacity: 1;
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
 .reportSection {
   display: flex;
   flex-direction: column;
@@ -260,31 +362,58 @@
   font-weight: 600;
 }
 
+.reportItemActions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+.reportItemRow:hover .reportItemActions,
+.reportItemRow:focus-within .reportItemActions,
+.reportItemRow.isBusy .reportItemActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.reportItemShareBtn,
 .reportItemDeleteBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: none;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   color: var(--text-muted);
-  padding: 4px;
-  margin-right: var(--space-2);
+  padding: 3px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  opacity: 0;
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast);
   flex-shrink: 0;
 }
 
-.reportItemRow:hover .reportItemDeleteBtn,
-.reportItemDeleteBtn:focus-visible,
-.reportItemDeleteBtn:disabled {
-  opacity: 1;
+.reportItemShareBtn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: var(--background);
+}
+
+.reportItemShareBtn:disabled {
+  cursor: wait;
+  opacity: 0.75;
 }
 
 .reportItemDeleteBtn:hover:not(:disabled) {
   color: #ef4444;
-  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  background-color: var(--background);
 }
 
 .reportItemUserIcon {
@@ -565,6 +694,7 @@
   .reportItemBtn,
   .reportItemRow,
   .reportItemMainBtn,
+  .reportItemShareBtn,
   .reportItemDeleteBtn,
   .reportCreateBtn,
   .reportRefreshBtn,

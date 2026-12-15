@@ -1,4 +1,5 @@
 import { API_BASE_URL, LOOKER_INSTANCE_URL } from '../config/constants'
+import { throwIfUnauthorized } from '../utils/auth'
 import {
   AuthSession,
   BrowserTransport,
@@ -56,6 +57,7 @@ export class EmbedSessionManager {
       },
     })
 
+    throwIfUnauthorized(response)
     if (!response.ok) {
       throw new Error('Looker Access Token refresh request failed')
     }

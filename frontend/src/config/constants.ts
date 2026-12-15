@@ -330,9 +330,12 @@ export const getRoleUserObject = (
 ) => {
   const roleId = ROLE_ID_MAPPINGS[role] || "viewer";
   const perms = ROLE_PERMISSIONS_MAPPINGS[role] || ROLE_PERMISSIONS_MAPPINGS.simple;
+  const activeBrand = brand || DEFAULT_BRAND;
+  const externalGroupId = activeBrand.trim();
   if (currentLookerUser && currentLookerUser.looker_user) {
     return {
       ...currentLookerUser.looker_user,
+      external_group_id: externalGroupId,
       role_id: roleId,
       permissions: perms,
       group_ids: ["8"],
@@ -340,13 +343,14 @@ export const getRoleUserObject = (
   }
   return {
     looker_user_id: `embed_user_${roleId}`,
+    external_group_id: externalGroupId,
     role_id: roleId,
     permissions: perms,
     models: ["thelook", "embed_demo"],
     group_ids: ["8"],
     user_attributes: {
       locale: LANGUAGE_LOCALE_MAPPINGS[language || "English"] || "en",
-      brand: brand || "Levi's",
+      brand: activeBrand,
     },
   };
 };

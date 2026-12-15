@@ -40,3 +40,10 @@ def set_looker_user_cookie(response: Response, looker_user: LookerUser):
         samesite="strict",
         max_age=COOKIE_MAX_AGE_SHORT,
     )
+
+
+def clear_session_cookies(response: Response, *, include_user: bool = True) -> None:
+    """Clears cached session cookies while keeping looker-external-user-id intact."""
+    keys = (COOKIE_EMBED_TOKENS, COOKIE_ACCESS_TOKEN)
+    for key in ((COOKIE_LOOKER_USER, *keys) if include_user else keys):
+        response.delete_cookie(key=key, secure=True, httponly=True, samesite="strict")

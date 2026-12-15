@@ -12,6 +12,9 @@ import {
   RotateCw,
   ChevronDown,
   Trash2,
+  FolderInput,
+  Copy,
+  X,
 } from 'lucide-react'
 
 import { EmbedPlaceholder, AccessDenied, SourceHighlighter } from '../components'
@@ -19,7 +22,15 @@ import { usePortal } from '../context/PortalContext'
 import { EXPLORE_PATH, isRouteGated } from '../config/constants'
 import { configureCookielessSDK } from '../services'
 import type { ReportItem } from '../types'
-import { useSharedReports, usePersonalReports } from '../hooks'
+import {
+  useSharedReports,
+  usePersonalReports,
+  useGroupReports,
+  getShareToGroupAction,
+  shareReportToGroupFolder,
+  extractLookerErrorMessage,
+  type ShareToGroupAction,
+} from '../hooks'
 import { useLingui } from '@lingui/react'
 import { ReportViewer as ReportViewerText } from '../config/ReportViewer'
 import styles from './report-viewer.module.css'
@@ -28,6 +39,7 @@ export interface ReportViewerSearch {
   dashboard?: string | number
   look?: string | number
   explore?: string
+  tab?: 'group'
 }
 
 const toSearchKey = (v: unknown): string | number | undefined =>
@@ -43,10 +55,12 @@ export function validateReportViewerSearch(search: Record<string, unknown>): Rep
   const dashboard = toSearchKey(search.dashboard)
   const look = toSearchKey(search.look)
   const explore = typeof search.explore === 'string' && search.explore ? search.explore : undefined
+  const tab = search.tab === 'group' ? 'group' : undefined
   return {
     ...(dashboard !== undefined ? { dashboard } : {}),
     ...(look !== undefined ? { look } : {}),
     ...(explore !== undefined ? { explore } : {}),
+    ...(tab !== undefined ? { tab } : {}),
   }
 }
 
@@ -199,6 +213,7 @@ function ReportViewer() {
     setIframeAnchor,
     embedTheme,
     selectedType,
+    brand,
     isLoadingConfig,
     authTrigger,
   } = usePortal()
@@ -207,15 +222,22 @@ function ReportViewer() {
   const navigate = Route.useNavigate()
   const [selectedReport, setSelectedReport] = useState<ReportItem | null>(null)
   const lastLoadedUrlRef = useRef('')
+  const lastHydratedKeyRef = useRef('')
 
-  // Collapsible Headers State
+  // Folder Scope (URL-backed: omit ?tab on Personal, set ?tab=group on Group) & Collapsible Headers State
+  const folderScope: 'personal' | 'group' = search.tab === 'group' ? 'group' : 'personal'
+  const emptyTabSearch = (): ReportViewerSearch => (folderScope === 'group' ? { tab: 'group' } : {})
   const [isDashboardsOpen, setIsDashboardsOpen] = useState(true)
   const [isDataAppsOpen, setIsDataAppsOpen] = useState(true)
   const [isUserCreatedOpen, setIsUserCreatedOpen] = useState(true)
   const [isLooksOpen, setIsLooksOpen] = useState(false)
+  const [isGroupDashboardsOpen, setIsGroupDashboardsOpen] = useState(true)
+  const [isGroupLooksOpen, setIsGroupLooksOpen] = useState(true)
 
-  // Fetch Dashboards and Looks from shared folder and user personal folder
+  // Fetch Dashboards and Looks from shared, personal, and embed group folders
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [sharingId, setSharingId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const canQueryFolders = !isLoadingConfig && !isRouteGated('/report-viewer', selectedType)
 
   const {
@@ -232,10 +254,172 @@ function ReportViewer() {
     refetch: refetchPersonal,
   } = usePersonalReports(lookerBrowserSdk, canQueryFolders, authTrigger)
 
+  const {
+    data: groupReportsData,
+    isPending: isGroupLoading,
+    isRefetching: isGroupRefetching,
+    refetch: refetchGroup,
+  } = useGroupReports(lookerBrowserSdk, canQueryFolders, authTrigger, brand.trim())
+
+  const handleScopeChange = (nextScope: 'personal' | 'group') => {
+    if (nextScope === folderScope) return
+    const { tab: _tab, ...rest } = search
+    navigate({ search: nextScope === 'group' ? { ...rest, tab: 'group' } : rest })
+    if (nextScope === 'group' && canQueryFolders) void refetchGroup()
+  }
+
+  const personalFolderId = personalReportsData?.folderId ?? null
+  const groupFolderId = groupReportsData?.folderId ?? null
+  const groupLabel =
+    groupReportsData?.folderName ||
+    brand ||
+    i18n._(ReportViewerText.TAB_GROUP_FALLBACK)
+
   const sortedDashboards = useMemo(() => sortByTitle(sharedReportsData?.dashboards), [sharedReportsData?.dashboards])
   const sortedDataApps = useMemo(() => sortByTitle(sharedReportsData?.dataApps), [sharedReportsData?.dataApps])
-  const sortedPersonalReports = useMemo(() => sortByTitle(personalReportsData), [personalReportsData])
+  const sortedPersonalReports = useMemo(() => sortByTitle(personalReportsData?.items), [personalReportsData?.items])
   const sortedLooks = useMemo(() => sortByTitle(sharedReportsData?.looks), [sharedReportsData?.looks])
+  const sortedGroupDashboards = useMemo(() => sortByTitle(groupReportsData?.dashboards), [groupReportsData?.dashboards])
+  const sortedGroupLooks = useMemo(() => sortByTitle(groupReportsData?.looks), [groupReportsData?.looks])
+  const groupReportCount = sortedGroupDashboards.length + sortedGroupLooks.length
+
+  const handleShareToGroup = async (
+    e: React.MouseEvent,
+    item: {
+      type: 'dashboard' | 'look'
+      id: string
+      title: string
+      folderId?: string | null
+    }
+  ) => {
+    e.stopPropagation()
+    if (!lookerBrowserSdk || !groupFolderId) return
+
+    const action = getShareToGroupAction(item.folderId, personalFolderId)
+    setActionError(null)
+    setSharingId(item.id)
+    try {
+      const result = await shareReportToGroupFolder(lookerBrowserSdk, {
+        id: item.id,
+        type: item.type,
+        sourceFolderId: item.folderId,
+        personalFolderId,
+        targetGroupFolderId: groupFolderId,
+      })
+
+      await Promise.all(
+        result.action === 'move'
+          ? [refetchPersonal(), refetchGroup()]
+          : [refetchGroup()]
+      )
+
+      if (item.type === 'dashboard') setIsGroupDashboardsOpen(true)
+      else setIsGroupLooksOpen(true)
+
+      handleSelectReport(
+        {
+          type: item.type,
+          id: result.report.id,
+          slug: result.report.slug || undefined,
+          title: result.report.title || item.title,
+        },
+        true,
+        'group'
+      )
+    } catch (err) {
+      const detail = extractLookerErrorMessage(
+        err,
+        `Failed to ${action} "${item.title}"`
+      )
+      console.error(`Failed to ${action} report to group folder:`, err)
+      setActionError(`Could not ${action} "${item.title}" to ${groupLabel}: ${detail}`)
+    } finally {
+      setSharingId(null)
+    }
+  }
+
+  const getRowShareProps = (item: {
+    type: 'dashboard' | 'look'
+    id: string
+    title: string
+    folderId?: string | null
+  }) => {
+    if (!groupFolderId) return {}
+    const shareAction = getShareToGroupAction(item.folderId, personalFolderId)
+    return {
+      isSharing: sharingId === item.id,
+      shareAction,
+      shareLabel: `${i18n._(shareAction === 'move' ? ReportViewerText.MOVE_TO_PREFIX : ReportViewerText.COPY_TO_PREFIX)} ${groupLabel}`,
+      onShareToGroup: (e: React.MouseEvent) => handleShareToGroup(e, item),
+    }
+  }
+
+  const createReportButton = (
+    <div className={styles.reportCreateBtnWrapper}>
+      <button
+        onClick={() =>
+          handleSelectReport({
+            type: 'explore',
+            id: EXPLORE_PATH,
+            title: i18n._(ReportViewerText.NEW_REPORT_PREFIX),
+          })
+        }
+        className={styles.reportCreateBtn}
+      >
+        <Plus size={14} className="text-primary" />
+        <span>{i18n._(ReportViewerText.CREATE_NEW_REPORT)}</span>
+      </button>
+    </div>
+  )
+
+  const renderGroupSection = (
+    title: string,
+    emptyText: string,
+    type: 'dashboard' | 'look',
+    items: typeof sortedGroupDashboards,
+    isOpen: boolean,
+    toggle: () => void
+  ) => (
+    <div className={`${styles.reportSection} ${isOpen ? styles.isOpen : styles.isClosed}`}>
+      <button onClick={toggle} className={styles.reportSectionHeaderBtn} aria-expanded={isOpen}>
+        <h4 className={styles.reportSectionTitle}>{title}</h4>
+        <div className={`${styles.reportSectionChevron} ${isOpen ? styles.isOpen : styles.isClosed}`}>
+          <ChevronDown size={14} />
+        </div>
+      </button>
+      <div className={`${styles.reportSectionContentWrapper} ${isOpen ? styles.isOpen : styles.isClosed}`} aria-hidden={!isOpen}>
+        <div className={styles.reportSectionContentInner}>
+          <div className={styles.reportSectionList}>
+            {isGroupLoading ? (
+              <div className="flex-center py-4"><div className="spinner" /></div>
+            ) : items.length === 0 ? (
+              <div className={`${styles.reportItemBtn} text-muted italic`}>{emptyText}</div>
+            ) : (
+              items.map((item) => (
+                <ReportItemRow
+                  key={`group-${type}-${item.id}`}
+                  id={item.id}
+                  title={item.title}
+                  type={type}
+                  isSelected={selectedReport?.type === type && selectedReport?.id === item.id}
+                  isDeleting={deletingId === item.id}
+                  onSelect={() =>
+                    handleSelectReport({
+                      type,
+                      id: item.id,
+                      slug: type === 'dashboard' ? item.slug || undefined : undefined,
+                      title: item.title,
+                    })
+                  }
+                  onDelete={(e) => handleDeleteReport(e, type, item.id, item.title)}
+                />
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 
   const handleDeleteReport = async (
     e: React.MouseEvent,
@@ -249,6 +433,7 @@ function ReportViewer() {
       return
     }
 
+    setActionError(null)
     setDeletingId(id)
     try {
       if (type === 'dashboard') {
@@ -258,27 +443,35 @@ function ReportViewer() {
       }
       if (selectedReport?.id === id) {
         setSelectedReport(null)
-        navigate({ search: {} })
+        navigate({ search: emptyTabSearch() })
       }
-      await Promise.all([refetchShared(), refetchPersonal()])
+      await Promise.all([refetchShared(), refetchPersonal(), refetchGroup()])
     } catch (err) {
       console.error('Failed to delete report:', err)
-      alert('Failed to delete report. Check browser console.')
+      setActionError(
+        `Could not delete "${title}": ${extractLookerErrorMessage(err, 'Check browser console.')}`
+      )
     } finally {
       setDeletingId(null)
     }
   }
 
-  const handleSelectReport = (report: ReportItem, forceReload = false) => {
+  const handleSelectReport = (
+    report: ReportItem,
+    forceReload = false,
+    scopeOverride?: 'personal' | 'group'
+  ) => {
     setSelectedReport(report)
+    const targetScope = scopeOverride ?? folderScope
+    const tabParam: Pick<ReportViewerSearch, 'tab'> = targetScope === 'group' ? { tab: 'group' } : {}
     const nextSearch: ReportViewerSearch =
       report.type === 'dashboard' || report.type === 'data_app'
-        ? { dashboard: toSearchKey(report.slug || String(report.id)) }
+        ? { dashboard: toSearchKey(report.slug || String(report.id)), ...tabParam }
         : report.type === 'look'
-          ? { look: toSearchKey(String(report.id)) }
+          ? { look: toSearchKey(String(report.id)), ...tabParam }
           : report.type === 'explore'
-            ? { explore: String(report.id) }
-            : {}
+            ? { explore: String(report.id), ...tabParam }
+            : tabParam
     navigate({ search: nextSearch })
 
     if (report.type === 'data_app') {
@@ -302,8 +495,11 @@ function ReportViewer() {
       (d.slug && String(d.slug) === key) || d.id === key
 
     if (dashKey) {
+      const hydrationKey = `d:${dashKey}`
+      const isNewKey = lastHydratedKeyRef.current !== hydrationKey
       const appMatch = sortedDataApps.find((d) => matchesDashKey(d, dashKey))
       if (appMatch) {
+        lastHydratedKeyRef.current = hydrationKey
         setIsDataAppsOpen(true)
         setSelectedReport((prev) =>
           prev?.type === 'data_app' && prev.id === appMatch.id
@@ -312,38 +508,63 @@ function ReportViewer() {
         )
         return
       }
+      const groupDashMatch = sortedGroupDashboards.find((d) => matchesDashKey(d, dashKey))
       const dashMatch =
         sortedDashboards.find((d) => matchesDashKey(d, dashKey)) ||
-        sortedPersonalReports.find((d) => d.type === 'dashboard' && matchesDashKey(d, dashKey))
+        sortedPersonalReports.find((d) => d.type === 'dashboard' && matchesDashKey(d, dashKey)) ||
+        groupDashMatch
       if (dashMatch) {
+        lastHydratedKeyRef.current = hydrationKey
+        if (groupDashMatch) {
+          setIsGroupDashboardsOpen(true)
+          if (isNewKey && search.tab !== 'group') {
+            navigate({ search: (prev) => ({ ...prev, tab: 'group' }), replace: true })
+          }
+        }
         setSelectedReport((prev) =>
           prev?.type === 'dashboard' && prev.id === dashMatch.id
             ? prev
             : { type: 'dashboard', id: dashMatch.id, slug: dashMatch.slug || undefined, title: dashMatch.title }
         )
-      } else if (!isSharedLoading && !isPersonalLoading) {
+      } else if (!isSharedLoading && !isPersonalLoading && !isGroupLoading) {
+        lastHydratedKeyRef.current = hydrationKey
         setSelectedReport(null)
       }
       return
     }
 
     if (lookKey) {
+      const hydrationKey = `l:${lookKey}`
+      const isNewKey = lastHydratedKeyRef.current !== hydrationKey
       const sharedLook = sortedLooks.find((l) => l.id === lookKey)
-      const lookMatch = sharedLook || sortedPersonalReports.find((l) => l.type === 'look' && l.id === lookKey)
+      const groupLook = sortedGroupLooks.find((l) => l.id === lookKey)
+      const lookMatch =
+        sharedLook ||
+        sortedPersonalReports.find((l) => l.type === 'look' && l.id === lookKey) ||
+        groupLook
       if (lookMatch) {
+        lastHydratedKeyRef.current = hydrationKey
         if (sharedLook) setIsLooksOpen(true)
+        if (groupLook) {
+          setIsGroupLooksOpen(true)
+          if (isNewKey && search.tab !== 'group') {
+            navigate({ search: (prev) => ({ ...prev, tab: 'group' }), replace: true })
+          }
+        }
         setSelectedReport((prev) =>
           prev?.type === 'look' && prev.id === lookMatch.id
             ? prev
             : { type: 'look', id: lookMatch.id, title: lookMatch.title }
         )
-      } else if (!isSharedLoading && !isPersonalLoading) {
+      } else if (!isSharedLoading && !isPersonalLoading && !isGroupLoading) {
+        lastHydratedKeyRef.current = hydrationKey
         setSelectedReport(null)
       }
       return
     }
 
     if (search.explore) {
+      lastHydratedKeyRef.current = `e:${search.explore}`
       setSelectedReport((prev) =>
         prev?.type === 'explore' && prev.id === search.explore
           ? prev
@@ -352,17 +573,23 @@ function ReportViewer() {
       return
     }
 
+    lastHydratedKeyRef.current = ''
     setSelectedReport(null)
   }, [
     search.dashboard,
     search.look,
     search.explore,
+    search.tab,
     isSharedLoading,
     isPersonalLoading,
+    isGroupLoading,
     sortedDataApps,
     sortedDashboards,
     sortedPersonalReports,
     sortedLooks,
+    sortedGroupDashboards,
+    sortedGroupLooks,
+    navigate,
     i18n,
   ])
 
@@ -411,7 +638,48 @@ function ReportViewer() {
             </p>
           </div>
 
+          {/* Folder Scope Toggle: Personal | <Group Folder Name> */}
+          <div className={styles.scopeToggle} role="tablist" aria-label="Report folder scope">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={folderScope === 'personal'}
+              onClick={() => handleScopeChange('personal')}
+              className={`${styles.scopeToggleBtn} ${folderScope === 'personal' ? styles.active : ''}`}
+            >
+              <span>{i18n._(ReportViewerText.TAB_PERSONAL)}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={folderScope === 'group'}
+              onClick={() => handleScopeChange('group')}
+              className={`${styles.scopeToggleBtn} ${folderScope === 'group' ? styles.active : ''}`}
+              title={groupLabel}
+            >
+              <span className={styles.scopeToggleLabel}>{groupLabel}</span>
+              <span className={styles.scopeCountBadge}>{groupReportCount}</span>
+            </button>
+          </div>
+
+          {actionError && (
+            <div className={styles.reportErrorBanner} role="alert">
+              <span className={styles.reportErrorText}>{actionError}</span>
+              <button
+                type="button"
+                onClick={() => setActionError(null)}
+                className={styles.reportErrorDismissBtn}
+                aria-label={i18n._(ReportViewerText.DISMISS_ERROR)}
+                title={i18n._(ReportViewerText.DISMISS_ERROR)}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          )}
+
           <div className={styles.reportSectionsScroll}>
+          {folderScope === 'personal' ? (
+            <>
           {/* Dashboards Section (Collapsible) */}
           <div className={`${styles.reportSection} ${isDashboardsOpen ? styles.isOpen : styles.isClosed}`}>
             <button
@@ -448,6 +716,7 @@ function ReportViewer() {
                           type="dashboard"
                           isSelected={isSelected}
                           isDeleting={deletingId === d.id}
+                          {...getRowShareProps({ type: 'dashboard', id: d.id, title: d.title, folderId: d.folderId })}
                           onSelect={() =>
                             handleSelectReport({ type: 'dashboard', id: d.id, slug: d.slug || undefined, title: d.title })
                           }
@@ -490,6 +759,9 @@ function ReportViewer() {
                           type="data_app"
                           isSelected={isSelected}
                           isDeleting={deletingId === d.id}
+                          {...(d.canCopy
+                            ? getRowShareProps({ type: 'dashboard', id: d.id, title: d.title, folderId: d.folderId })
+                            : {})}
                           onSelect={() =>
                             handleSelectReport({ type: 'data_app', id: d.id, slug: d.slug || undefined, title: d.title })
                           }
@@ -536,6 +808,7 @@ function ReportViewer() {
                           type={item.type}
                           isSelected={isSelected}
                           isDeleting={deletingId === item.id}
+                          {...getRowShareProps(item)}
                           onSelect={() =>
                             handleSelectReport({ type: item.type, id: item.id, slug: item.slug || undefined, title: item.title })
                           }
@@ -546,21 +819,7 @@ function ReportViewer() {
                       )
                     })
                   )}
-                  <div className={styles.reportCreateBtnWrapper}>
-                    <button
-                      onClick={() =>
-                        handleSelectReport({
-                          type: 'explore',
-                          id: EXPLORE_PATH,
-                          title: i18n._(ReportViewerText.NEW_REPORT_PREFIX),
-                        })
-                      }
-                      className={styles.reportCreateBtn}
-                    >
-                      <Plus size={14} className="text-primary" />
-                      <span>{i18n._(ReportViewerText.CREATE_NEW_REPORT)}</span>
-                    </button>
-                  </div>
+                  {createReportButton}
                 </div>
               </div>
             </div>
@@ -602,6 +861,7 @@ function ReportViewer() {
                           type="look"
                           isSelected={isSelected}
                           isDeleting={deletingId === l.id}
+                          {...getRowShareProps({ type: 'look', id: l.id, title: l.title, folderId: l.folderId })}
                           onSelect={() =>
                             handleSelectReport({ type: 'look', id: l.id, title: l.title })
                           }
@@ -613,17 +873,39 @@ function ReportViewer() {
               </div>
             </div>
           </div>
+            </>
+          ) : (
+            <>
+              {renderGroupSection(
+                i18n._(ReportViewerText.SECTION_GROUP_DASHBOARDS),
+                i18n._(ReportViewerText.NO_GROUP_DASHBOARDS),
+                'dashboard',
+                sortedGroupDashboards,
+                isGroupDashboardsOpen,
+                () => setIsGroupDashboardsOpen(!isGroupDashboardsOpen)
+              )}
+              {renderGroupSection(
+                i18n._(ReportViewerText.SECTION_GROUP_LOOKS),
+                i18n._(ReportViewerText.NO_GROUP_LOOKS),
+                'look',
+                sortedGroupLooks,
+                isGroupLooksOpen,
+                () => setIsGroupLooksOpen(!isGroupLooksOpen)
+              )}
+              {createReportButton}
+            </>
+          )}
           </div>
         </div>
 
         {/* Refresh Folders Footer */}
         <div className={styles.reportViewerFooter}>
           <button
-            onClick={() => Promise.all([refetchShared(), refetchPersonal()])}
-            disabled={isPersonalRefetching || isSharedRefetching}
+            onClick={() => Promise.all([refetchShared(), refetchPersonal(), refetchGroup()])}
+            disabled={isPersonalRefetching || isSharedRefetching || isGroupRefetching}
             className={styles.reportRefreshBtn}
           >
-            <RefreshCw size={12} className={`${styles.refreshIcon} ${isPersonalRefetching || isSharedRefetching ? styles.spinning : ''}`} />
+            <RefreshCw size={12} className={`${styles.refreshIcon} ${isPersonalRefetching || isSharedRefetching || isGroupRefetching ? styles.spinning : ''}`} />
             <span>{i18n._(ReportViewerText.REFRESH_FOLDERS)}</span>
           </button>
         </div>
@@ -634,7 +916,7 @@ function ReportViewer() {
       <div className={styles.reportViewerContent}>
         {!selectedReport ? (
           (search.dashboard !== undefined || search.look !== undefined || search.explore !== undefined) &&
-          (isSharedLoading || isPersonalLoading) ? (
+          (isSharedLoading || isPersonalLoading || isGroupLoading) ? (
             <div className="flex-center h-full w-full">
               <div className="spinner" />
             </div>
@@ -654,7 +936,7 @@ function ReportViewer() {
                 type="button"
                 onClick={() => {
                   setSelectedReport(null)
-                  navigate({ search: {} })
+                  navigate({ search: emptyTabSearch() })
                 }}
                 className={styles.mobileBackBtn}
               >
@@ -703,6 +985,10 @@ interface ReportItemRowProps {
   type: 'dashboard' | 'data_app' | 'look'
   isSelected: boolean
   isDeleting: boolean
+  isSharing?: boolean
+  shareAction?: ShareToGroupAction
+  shareLabel?: string
+  onShareToGroup?: (e: React.MouseEvent) => void
   onSelect: () => void
   onDelete?: (e: React.MouseEvent) => void
 }
@@ -712,11 +998,16 @@ function ReportItemRow({
   type,
   isSelected,
   isDeleting,
+  isSharing = false,
+  shareAction,
+  shareLabel,
+  onShareToGroup,
   onSelect,
   onDelete,
 }: ReportItemRowProps) {
+  const isBusy = isDeleting || isSharing
   return (
-    <div className={`${styles.reportItemRow} ${isSelected ? styles.selected : ''}`}>
+    <div className={`${styles.reportItemRow} ${isSelected ? styles.selected : ''} ${isBusy ? styles.isBusy : ''}`}>
       <button
         onClick={onSelect}
         className={styles.reportItemMainBtn}
@@ -731,20 +1022,43 @@ function ReportItemRow({
         )}
         <span className={styles.reportItemLabel}>{title}</span>
       </button>
-      {onDelete && (
-        <button
-          onClick={onDelete}
-          disabled={isDeleting}
-          className={styles.reportItemDeleteBtn}
-          title={`Delete ${type}`}
-          aria-label={`Delete ${type}`}
-        >
-          {isDeleting ? (
-            <RefreshCw size={14} className={`${styles.refreshIcon} ${styles.spinning}`} />
-          ) : (
-            <Trash2 size={14} />
+      {(onShareToGroup || onDelete) && (
+        <div className={styles.reportItemActions}>
+          {onShareToGroup && shareLabel && (
+            <button
+              type="button"
+              onClick={onShareToGroup}
+              disabled={isBusy}
+              className={styles.reportItemShareBtn}
+              title={shareLabel}
+              aria-label={shareLabel}
+            >
+              {isSharing ? (
+                <RefreshCw size={13} className={`${styles.refreshIcon} ${styles.spinning}`} />
+              ) : shareAction === 'move' ? (
+                <FolderInput size={13} />
+              ) : (
+                <Copy size={13} />
+              )}
+            </button>
           )}
-        </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={isBusy}
+              className={styles.reportItemDeleteBtn}
+              title={`Delete ${type}`}
+              aria-label={`Delete ${type}`}
+            >
+              {isDeleting ? (
+                <RefreshCw size={13} className={`${styles.refreshIcon} ${styles.spinning}`} />
+              ) : (
+                <Trash2 size={13} />
+              )}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

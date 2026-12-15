@@ -103,7 +103,7 @@ msgid "Advanced Embed User"
 msgstr "高度な埋め込みユーザー"
 
 #: src/config/AccessDenied.ts:7
-#: src/config/constants.ts:206
+#: src/config/constants.ts:210
 msgid "Advanced User"
 msgstr "上級ユーザー"
 
@@ -120,8 +120,8 @@ msgid "Agent Progress"
 msgstr "エージェントの進行状況"
 
 #: src/config/Agents.ts:4
-#: src/config/constants.ts:269
-#: src/config/constants.ts:284
+#: src/config/constants.ts:273
+#: src/config/constants.ts:288
 #: src/config/Home.ts:32
 msgid "Agents"
 msgstr "エージェント"
@@ -231,7 +231,7 @@ msgstr "平均注文額"
 msgid "Back"
 msgstr "戻る"
 
-#: src/config/ReportViewer.ts:9
+#: src/config/ReportViewer.ts:15
 msgid "Back to reports"
 msgstr "レポート一覧に戻る"
 
@@ -368,8 +368,8 @@ msgstr "モデルのメタデータを参照"
 msgid "Conversational AI"
 msgstr "対話型AI"
 
-#: src/config/constants.ts:268
-#: src/config/constants.ts:280
+#: src/config/constants.ts:272
+#: src/config/constants.ts:284
 #: src/config/ConversationalAnalytics.ts:4
 #: src/config/Home.ts:30
 msgid "Conversational Analytics"
@@ -399,7 +399,11 @@ msgstr "JSONをクリップボードにコピー"
 msgid "Copy prompt to clipboard"
 msgstr "質問をクリップボードにコピー"
 
-#: src/config/ReportViewer.ts:11
+#: src/config/ReportViewer.ts:22
+msgid "Copy to"
+msgstr "コピー先:"
+
+#: src/config/ReportViewer.ts:17
 msgid "Create new report"
 msgstr "新規レポートを作成"
 
@@ -435,18 +439,18 @@ msgstr "顧客がプレミアムサーマルアウターウェアを含む3点�
 msgid "Dark theme"
 msgstr "ダークテーマ"
 
-#: src/config/constants.ts:267
-#: src/config/constants.ts:277
+#: src/config/constants.ts:271
+#: src/config/constants.ts:281
 #: src/config/Dashboard.ts:4
 #: src/config/Home.ts:28
 msgid "Dashboard"
 msgstr "ダッシュボード"
 
-#: src/config/ReportViewer.ts:6
+#: src/config/ReportViewer.ts:8
 msgid "Dashboards"
 msgstr "ダッシュボード"
 
-#: src/config/ReportViewer.ts:8
+#: src/config/ReportViewer.ts:14
 msgid "Data Apps"
 msgstr "データアプリ"
 
@@ -485,6 +489,10 @@ msgstr "ディメンション"
 #: src/config/UserDetailsDialog.ts:6
 msgid "Disabled"
 msgstr "無効"
+
+#: src/config/ReportViewer.ts:23
+msgid "Dismiss"
+msgstr "閉じる"
 
 #: src/config/GeminiEnterpriseModal.ts:39
 msgid "Done"
@@ -662,7 +670,7 @@ msgstr "Gemini Enterprise アプリ / エンジン ID"
 msgid "Gemini Enterprise requires the registering service account to hold a user seat before it can add an agent."
 msgstr "Gemini Enterprise でエージェントを追加するには、登録元のサービス アカウントにユーザー ライセンスが割り当てられている必要があります。"
 
-#: src/config/constants.ts:205
+#: src/config/constants.ts:209
 msgid "Gemini User"
 msgstr "Geminiユーザー"
 
@@ -686,8 +694,20 @@ msgstr "ホームへ戻る"
 msgid "Grant IAM Access"
 msgstr "IAM アクセス権を付与"
 
-#: src/config/constants.ts:266
-#: src/config/constants.ts:276
+#: src/config/ReportViewer.ts:7
+msgid "Group"
+msgstr "グループ"
+
+#: src/config/ReportViewer.ts:10
+msgid "Group Dashboards"
+msgstr "グループダッシュボード"
+
+#: src/config/ReportViewer.ts:12
+msgid "Group Looks"
+msgstr "グループ Look"
+
+#: src/config/constants.ts:270
+#: src/config/constants.ts:280
 msgid "Home"
 msgstr "ホーム"
 
@@ -886,7 +906,7 @@ msgstr "Looker セマンティック AI"
 msgid "LookML Schema Reference"
 msgstr "LookML スキーマリファレンス"
 
-#: src/config/ReportViewer.ts:13
+#: src/config/ReportViewer.ts:19
 msgid "Looks"
 msgstr "Looks"
 
@@ -915,6 +935,10 @@ msgstr "ライブでのクロスチャネル収益パフォーマンスを監視
 msgid "Most Popular"
 msgstr "一番人気"
 
+#: src/config/ReportViewer.ts:21
+msgid "Move to"
+msgstr "移動先:"
+
 #: src/config/GeminiEnterpriseModal.ts:71
 msgid "Multi-Line"
 msgstr "複数折れ線"
@@ -931,7 +955,7 @@ msgstr "新しいチャット"
 msgid "New Order #12849 Finalized"
 msgstr "新規注文 #12849 確定"
 
-#: src/config/ReportViewer.ts:12
+#: src/config/ReportViewer.ts:18
 msgid "New Report"
 msgstr "新しいレポート"
 
@@ -951,11 +975,19 @@ msgstr "次へ: エージェントをインストール"
 msgid "No briefing details provided."
 msgstr "ブリーフィングの詳細はありません。"
 
-#: src/config/ReportViewer.ts:7
+#: src/config/ReportViewer.ts:9
 msgid "No dashboards"
 msgstr "ダッシュボードなし"
 
-#: src/config/ReportViewer.ts:14
+#: src/config/ReportViewer.ts:11
+msgid "No group dashboards yet"
+msgstr "グループダッシュボードはまだありません"
+
+#: src/config/ReportViewer.ts:13
+msgid "No group looks yet"
+msgstr "グループ Look はまだありません"
+
+#: src/config/ReportViewer.ts:20
 msgid "No looks"
 msgstr "Looksなし"
 
@@ -1023,6 +1055,10 @@ msgstr "注文 #12849"
 msgid "Payload"
 msgstr "ペイロード"
 
+#: src/config/ReportViewer.ts:6
+msgid "Personal"
+msgstr "個人"
+
 #: src/config/GeminiEnterpriseModal.ts:88
 msgid "Plot monthly revenue vs returned sales over the past 12 months."
 msgstr "過去12か月間の月次売上高と返品売上高をプロットしてください。"
@@ -1051,8 +1087,8 @@ msgstr "Python 予測"
 msgid "Python Outliers"
 msgstr "Python 外れ値検出"
 
-#: src/config/constants.ts:270
-#: src/config/constants.ts:285
+#: src/config/constants.ts:274
+#: src/config/constants.ts:289
 msgid "Query Explorer"
 msgstr "クエリ Explorer"
 
@@ -1088,7 +1124,7 @@ msgstr "最近"
 msgid "Recommendations generated asynchronously and persisted via BigQuery AI.GENERATE"
 msgstr "推奨事項は非同期で生成され、BigQuery AI.GENERATE経由で保存されました"
 
-#: src/config/ReportViewer.ts:15
+#: src/config/ReportViewer.ts:24
 msgid "Refresh folders"
 msgstr "フォルダーを更新"
 
@@ -1100,27 +1136,27 @@ msgstr "リージョン"
 msgid "Register Agent"
 msgstr "エージェントを登録"
 
-#: src/config/ReportViewer.ts:19
+#: src/config/ReportViewer.ts:28
 msgid "Reload"
 msgstr "再読み込み"
 
-#: src/config/ReportViewer.ts:18
+#: src/config/ReportViewer.ts:27
 msgid "Reload Current Report"
 msgstr "現在のレポートを再読み込み"
 
-#: src/config/ReportViewer.ts:17
+#: src/config/ReportViewer.ts:26
 msgid "report"
 msgstr "レポート"
 
-#: src/config/constants.ts:271
-#: src/config/constants.ts:288
+#: src/config/constants.ts:275
+#: src/config/constants.ts:292
 #: src/config/Home.ts:36
 #: src/config/ReportBuilder.ts:4
 msgid "Report Builder"
 msgstr "レポートビルダー"
 
-#: src/config/constants.ts:272
-#: src/config/constants.ts:283
+#: src/config/constants.ts:276
+#: src/config/constants.ts:287
 msgid "Report Viewer"
 msgstr "レポートビューアー"
 
@@ -1192,7 +1228,7 @@ msgstr "セキュリティ"
 msgid "Seeding conversation in Looker..."
 msgstr "Looker で会話を作成しています..."
 
-#: src/config/ReportViewer.ts:16
+#: src/config/ReportViewer.ts:25
 msgid "Select a look or a dashboard"
 msgstr "Lookまたはダッシュボードを選択してください"
 
@@ -1246,7 +1282,7 @@ msgstr "Microsoftでサインイン"
 msgid "Simple Embed User"
 msgstr "シンプル埋め込みユーザー"
 
-#: src/config/constants.ts:204
+#: src/config/constants.ts:208
 msgid "Simple User"
 msgstr "シンプルユーザー"
 
@@ -1374,7 +1410,7 @@ msgstr "アクセスをアップグレード"
 msgid "Upgrade Your Workspace"
 msgstr "ワークスペースのアップグレード"
 
-#: src/config/ReportViewer.ts:10
+#: src/config/ReportViewer.ts:16
 msgid "User Created"
 msgstr "ユーザー作成済み"
 

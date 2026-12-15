@@ -4,15 +4,17 @@ import logging
 from typing import Optional
 from fastapi import Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from app.core.cookies import (
     COOKIE_EMBED_TOKENS,
     COOKIE_EXTERNAL_USER_ID,
     COOKIE_LOOKER_USER,
     COOKIE_MAX_AGE_5_YEARS,
+    clear_session_cookies,
     get_looker_user_from_cookie,
     set_looker_user_cookie,
 )
-from app.models import LookerUser
+from app.models import DEFAULT_LOOKER_BRAND, LookerUser
 from app.services.looker import LookerService
 from utils import generate_external_user_id
 
@@ -76,6 +78,7 @@ def resolve_looker_user_context(
         return LookerUser(
             looker_user_id=looker_user_id,
             external_user_id=external_user_id,
+            external_group_id=DEFAULT_LOOKER_BRAND,
         )
 
     return None
@@ -112,9 +115,23 @@ async def ensure_external_user_id_middleware(request: Request, call_next):
     # Attach to request state for access in downstream routes
     request.state.external_user_id = external_user_id
 
-    # Resolve LookerUser configuration from cookie or fallback
+    # Resolve LookerUser configuration from cookie; invalidate stale/incompatible session cookies
+    # without touching looker-external-user-id so existing Looker users keep their content.
     raw_cookie_user = get_looker_user_from_cookie(request)
-    looker_user = await run_in_threadpool(resolve_looker_user_context, request, raw_cookie_user)
+    stale_user_cookie = COOKIE_LOOKER_USER in request.cookies and raw_cookie_user is None
+    if stale_user_cookie and path.startswith("/api/looker/") and path != "/api/looker/login":
+        resp = JSONResponse(
+            {"detail": "Session expired. Please log in again."},
+            status_code=401,
+        )
+        clear_session_cookies(resp)
+        return resp
+
+    looker_user = (
+        None
+        if stale_user_cookie
+        else await run_in_threadpool(resolve_looker_user_context, request, raw_cookie_user)
+    )
     request.state.looker_user = looker_user
     request.state.looker_user_id = looker_user.looker_user_id if looker_user else None
 
@@ -129,6 +146,12 @@ async def ensure_external_user_id_middleware(request: Request, call_next):
             samesite="strict",
             max_age=COOKIE_MAX_AGE_5_YEARS,
         )
+
+    if stale_user_cookie and isinstance(response, Response) and not any(
+        h.lstrip().startswith(f"{COOKIE_LOOKER_USER}=")
+        for h in response.headers.getlist("set-cookie")
+    ):
+        clear_session_cookies(response)
 
     if (
         raw_cookie_user is not None
