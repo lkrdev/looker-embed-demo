@@ -86,3 +86,16 @@ export function clearAuthSession(): void {
     console.error('Failed to remove authentication session from localStorage');
   }
 }
+
+/**
+ * Clears local portal auth state, redirects to /login, and throws on HTTP 401.
+ * Keeps the HttpOnly looker-external-user-id cookie so returning users keep their Looker ID and content.
+ */
+export function throwIfUnauthorized(response: Response): void {
+  if (response.status !== 401) return;
+  clearAuthSession();
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+  throw new Error('Session expired');
+}

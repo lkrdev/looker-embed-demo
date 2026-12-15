@@ -1,8 +1,10 @@
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from app.core.config import settings
 from app.core.security import decrypt_token, encrypt_token
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+
+NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 ROLE_PERMISSIONS: Dict[str, List[str]] = {
     "viewer": [
@@ -38,10 +40,7 @@ ROLE_PERMISSIONS: Dict[str, List[str]] = {
 
 DEFAULT_LOOKER_MODELS: List[str] = ["thelook", "embed_demo"]
 DEFAULT_LOOKER_GROUP_IDS: List[str] = ["8"]
-
-
-def brand_to_external_group_id(brand: Any) -> Optional[str]:
-    return brand.strip() or None if isinstance(brand, str) else None
+DEFAULT_LOOKER_BRAND: str = "Levi's"
 
 
 class CachedAccessToken(BaseModel):
@@ -108,9 +107,9 @@ class CookielessAcquireRequest(BaseModel):
     )
     models: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_MODELS))
     group_ids: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_GROUP_IDS))
-    external_group_id: Optional[str] = None
+    external_group_id: NonEmptyStr = DEFAULT_LOOKER_BRAND
     user_attributes: Dict[str, Any] = Field(
-        default={"locale": "en", "brand": "Levi's"}
+        default={"locale": "en", "brand": DEFAULT_LOOKER_BRAND}
     )
 
     def get_permissions(self) -> List[str]:
@@ -123,11 +122,11 @@ class LookerUser(BaseModel):
 
     looker_user_id: str
     external_user_id: Optional[str] = None
+    external_group_id: NonEmptyStr
     role_id: str = "viewer"
     permissions: List[str] = Field(default_factory=list)
     models: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_MODELS))
     group_ids: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_GROUP_IDS))
-    external_group_id: Optional[str] = None
     user_attributes: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -136,4 +135,4 @@ class LookerLoginRequest(BaseModel):
 
     role_id: str = "viewer"
     locale: str = "en"
-    brand: str = "Levi's"
+    brand: NonEmptyStr = DEFAULT_LOOKER_BRAND

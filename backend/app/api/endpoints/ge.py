@@ -29,6 +29,7 @@ from app.core.config import settings
 from app.core.cookies import get_looker_user_from_cookie, set_looker_user_cookie
 from app.core.security import seal_token, unseal_token
 from app.models import (
+    DEFAULT_LOOKER_BRAND,
     DEFAULT_LOOKER_GROUP_IDS,
     DEFAULT_LOOKER_MODELS,
     ROLE_PERMISSIONS,
@@ -551,6 +552,11 @@ async def ge_oauth_authorize_submit(
         groups = (looker_user.group_ids if looker_user else None) or list(
             DEFAULT_LOOKER_GROUP_IDS
         )
+        external_group_id = (
+            looker_user.external_group_id
+            if looker_user
+            else str(attrs.get("brand") or "").strip() or DEFAULT_LOOKER_BRAND
+        )
         await run_in_threadpool(
             looker_svc.acquire_cookieless_session,
             external_user_id,
@@ -564,6 +570,7 @@ async def ge_oauth_authorize_submit(
             None,
             user_agent,
             groups,
+            external_group_id=external_group_id,
         )
         resolved_uid = await run_in_threadpool(
             looker_svc.get_looker_user_id_by_external_id, external_user_id
@@ -576,6 +583,7 @@ async def ge_oauth_authorize_submit(
                 permissions=ROLE_PERMISSIONS["gemini"],
                 models=models,
                 group_ids=groups,
+                external_group_id=external_group_id,
                 user_attributes=attrs,
             )
 

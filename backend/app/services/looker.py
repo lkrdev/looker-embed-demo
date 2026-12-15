@@ -2,7 +2,11 @@ import logging
 from typing import Any, Dict, List, Optional
 
 import looker_sdk
-from app.models import DEFAULT_LOOKER_GROUP_IDS, DEFAULT_LOOKER_MODELS
+from app.models import (
+    DEFAULT_LOOKER_BRAND,
+    DEFAULT_LOOKER_GROUP_IDS,
+    DEFAULT_LOOKER_MODELS,
+)
 from looker_sdk.sdk.api40 import models as sdk_models
 
 logger = logging.getLogger(__name__)
@@ -36,7 +40,10 @@ class LookerService:
         return _global_sdk
 
     def get_looker_user_id_by_external_id(
-        self, external_user_id: str, auto_provision: bool = True
+        self,
+        external_user_id: str,
+        auto_provision: bool = True,
+        external_group_id: str = DEFAULT_LOOKER_BRAND,
     ) -> Optional[str]:
         """Looks up the Looker internal user ID associated with an external user ID."""
         try:
@@ -55,6 +62,7 @@ class LookerService:
                     external_user_id=external_user_id,
                     permissions=ROLE_PERMISSIONS["explorer"],
                     user_agent="LookerEmbedDemo/1.0",
+                    external_group_id=external_group_id,
                 )
         return None
 
@@ -63,7 +71,7 @@ class LookerService:
         external_user_id: str,
         permissions: List[str],
         user_agent: str,
-        external_group_id: Optional[str] = None,
+        external_group_id: str,
     ) -> Optional[str]:
         """Provisions an embed user by triggering a dummy cookieless session acquisition."""
         opts = {"headers": {"User-Agent": user_agent}}
@@ -104,7 +112,8 @@ class LookerService:
         session_reference_token: Optional[str],
         user_agent: str,
         group_ids: Optional[List[str]] = None,
-        external_group_id: Optional[str] = None,
+        *,
+        external_group_id: str,
     ) -> Any:
         """Acquires a cookieless session, with automatic retry fallback if session_reference_token is rejected."""
         opts = {"headers": {"User-Agent": user_agent}}

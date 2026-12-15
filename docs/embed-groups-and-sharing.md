@@ -129,37 +129,47 @@ The portal treats each selectable brand as a simulated customer organization. Ev
 | `Allegra K` | `Allegra K` | `Embed Shared Group Allegra K` |
 | `Columbia` | `Columbia` | `Embed Shared Group Columbia` |
 
-In the backend, `LookerUser` and `CookielessAcquireRequest` in [backend/app/models.py](../backend/app/models.py) carry `external_group_id: Optional[str] = None` next to `group_ids`. When `POST /api/looker/login` runs in [backend/app/api/endpoints/auth.py](../backend/app/api/endpoints/auth.py), it trims `body_req.brand` with [brand_to_external_group_id](../backend/app/models.py) and stores the value on `LookerUser`. Both `provision_embed_user` and `acquire_cookieless_session` in [backend/app/services/looker.py](../backend/app/services/looker.py) then pass `external_group_id` and `group_ids` to `sdk.acquire_embed_cookieless_session`.
+In the backend, `LookerUser` and `CookielessAcquireRequest` in [backend/app/models.py](../backend/app/models.py) require a trimmed, non-empty `external_group_id` string next to `group_ids`. When `POST /api/looker/login` runs in [backend/app/api/endpoints/auth.py](../backend/app/api/endpoints/auth.py), it stores `body_req.brand` as `external_group_id` on `LookerUser`. Both `provision_embed_user` and `acquire_cookieless_session` in [backend/app/services/looker.py](../backend/app/services/looker.py) require `external_group_id` and pass it alongside `group_ids` to `sdk.acquire_embed_cookieless_session`. If an older cached `looker-user` cookie fails schema validation, [backend/app/middleware.py](../backend/app/middleware.py) clears the cached session cookies (`looker-user`, `looker-embed-tokens`, and `looker-access-token`) and prompts a fresh login while keeping `looker-external-user-id` intact so returning visitors keep their Looker user ID and saved content.
 
 On the frontend, `getRoleUserObject` in [frontend/src/config/constants.ts](../frontend/src/config/constants.ts) and the fallback JSON in [UserDetailsDialog.tsx](../frontend/src/components/dialogs/UserDetailsDialog/UserDetailsDialog.tsx) display `external_group_id` alongside `group_ids` in the payload flyout and user profile modal. In [report-viewer.tsx](../frontend/src/routes/report-viewer.tsx), a top-of-sidebar toggle switches between `Personal` and the dynamic Looker `folder.name` tab.
 
 ## Discovering the organization folder via Looker API 4.0
 
-If you build a custom report browser in your portal UI, read the user's folder IDs directly from Looker API 4.0 instead of searching folders by name. Call `me()` with the embed user's API token to get `personal_folder_id` and `embed_group_folder_id`, then read `folder()` to get the dynamic `name`:
+If you build a custom report browser with the embed user's API token, do not read `embed_group_folder_id` or `personal_folder_id` from `me()` (`GET /api/4.0/user`). Looker unconditionally serializes embed users with `UserPublicMapper` on that endpoint, so client SDKs receive `null` for both fields even when the folders exist.
+
+Instead, list children of Looker's built-in `embed_shared` root folder alias (`GET /api/4.0/folders/embed_shared/children`). That single call returns the embed user's auto-created group folder with its `id`, display `name`, and `external_id`, and avoids scanning folders by name:
 
 ```typescript
-const me = await sdk.ok(
-  sdk.me("id,personal_folder_id,embed_group_folder_id")
+const children = await sdk.ok(
+  sdk.folder_children({
+    folder_id: "embed_shared",
+    fields: "id,name,external_id",
+  })
 )
 
-if (me.embed_group_folder_id) {
-  const [groupFolder, dashboards, looks] = await Promise.all([
-    sdk.ok(sdk.folder(me.embed_group_folder_id, "id,name,external_id")),
-    sdk.ok(sdk.folder_dashboards(me.embed_group_folder_id, "id,slug,title,folder_id")),
-    sdk.ok(sdk.folder_looks(me.embed_group_folder_id, "id,title,folder_id")),
+const groupFolder =
+  children.find((f) => f.id && f.external_id === activeExternalGroupId) ??
+  children.find((f) => f.id && f.external_id)
+
+if (groupFolder?.id) {
+  const [dashboards, looks] = await Promise.all([
+    sdk.ok(sdk.folder_dashboards(groupFolder.id, "id,slug,title,folder_id")),
+    sdk.ok(sdk.folder_looks(groupFolder.id, "id,title,folder_id")),
   ])
   // groupFolder.name holds the dynamic label (for example, "Levi's")
 }
 ```
 
-NOTE: Use `embed_group_folder_id` in Looker API 4.0. The older `embed_group_space_id` field is deprecated.
+Matching on `external_id` stays reliable if an admin renames the folder in Looker, and skips any unrelated inheriting child folder created under **Embed Groups** whose `external_id` is blank. If you call Looker server-side with an admin API credential instead, `user()` and `user_for_credential("embed", external_user_id)` do return `embed_group_folder_id` and `personal_folder_id`.
+
+NOTE: On admin calls, use `embed_group_folder_id` in Looker API 4.0. The older `embed_group_space_id` field is deprecated.
 
 ## Moving and copying reports into the group folder
 
-Reports shown in a portal often come from two places: the user's own personal folder (`me.personal_folder_id`) and read-only shared folders granted through `group_ids`. Because an embed user only has `view` access on shared folders, your UI should decide whether to move or copy by comparing the report's `folder_id` against `me.personal_folder_id`:
+Reports shown in a portal often come from two places: the user's own personal folder and read-only shared folders granted through `group_ids`. Because an embed user only has `view` access on shared folders, resolve the personal folder ID (for example via `search_folders({ creator_id: me.id })` or `folder("personal")`) and compare each report's `folder_id` against it:
 
-* If `item.folder_id === me.personal_folder_id`, offer **Move to** and call `move_dashboard` or `move_look`.
-* If `item.folder_id !== me.personal_folder_id`, offer **Copy to** and call `copy_dashboard` (for user-defined dashboards), `import_lookml_dashboard` (for LookML dashboards whose ID contains `::`), or `copy_look`.
+* If `item.folder_id === personalFolderId`, offer **Move to** and call `move_dashboard` or `move_look`.
+* If `item.folder_id !== personalFolderId`, offer **Copy to** and call `copy_dashboard` (for user-defined dashboards), `import_lookml_dashboard` (for LookML dashboards whose ID contains `::`), or `copy_look`.
 
 Looker's `copy_dashboard` endpoint only accepts numeric user-defined dashboard IDs and returns HTTP `404` for LookML dashboards such as `embed_demo::brand_overview`. Always check for `::` and route LookML dashboards through `import_lookml_dashboard`.
 

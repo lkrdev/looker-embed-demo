@@ -227,11 +227,6 @@ function ReportViewer() {
   // Folder Scope (URL-backed: omit ?tab on Personal, set ?tab=group on Group) & Collapsible Headers State
   const folderScope: 'personal' | 'group' = search.tab === 'group' ? 'group' : 'personal'
   const emptyTabSearch = (): ReportViewerSearch => (folderScope === 'group' ? { tab: 'group' } : {})
-  const handleScopeChange = (nextScope: 'personal' | 'group') => {
-    if (nextScope === folderScope) return
-    const { tab: _tab, ...rest } = search
-    navigate({ search: nextScope === 'group' ? { ...rest, tab: 'group' } : rest })
-  }
   const [isDashboardsOpen, setIsDashboardsOpen] = useState(true)
   const [isDataAppsOpen, setIsDataAppsOpen] = useState(true)
   const [isUserCreatedOpen, setIsUserCreatedOpen] = useState(true)
@@ -264,7 +259,14 @@ function ReportViewer() {
     isPending: isGroupLoading,
     isRefetching: isGroupRefetching,
     refetch: refetchGroup,
-  } = useGroupReports(lookerBrowserSdk, canQueryFolders, authTrigger)
+  } = useGroupReports(lookerBrowserSdk, canQueryFolders, authTrigger, brand.trim())
+
+  const handleScopeChange = (nextScope: 'personal' | 'group') => {
+    if (nextScope === folderScope) return
+    const { tab: _tab, ...rest } = search
+    navigate({ search: nextScope === 'group' ? { ...rest, tab: 'group' } : rest })
+    if (nextScope === 'group' && canQueryFolders) void refetchGroup()
+  }
 
   const personalFolderId = personalReportsData?.folderId ?? null
   const groupFolderId = groupReportsData?.folderId ?? null
@@ -754,6 +756,9 @@ function ReportViewer() {
                           type="data_app"
                           isSelected={isSelected}
                           isDeleting={deletingId === d.id}
+                          {...(d.canCopy
+                            ? getRowShareProps({ type: 'dashboard', id: d.id, title: d.title, folderId: d.folderId })
+                            : {})}
                           onSelect={() =>
                             handleSelectReport({ type: 'data_app', id: d.id, slug: d.slug || undefined, title: d.title })
                           }
@@ -1026,13 +1031,12 @@ function ReportItemRow({
               aria-label={shareLabel}
             >
               {isSharing ? (
-                <RefreshCw size={12} className={`${styles.refreshIcon} ${styles.spinning}`} />
+                <RefreshCw size={13} className={`${styles.refreshIcon} ${styles.spinning}`} />
               ) : shareAction === 'move' ? (
-                <FolderInput size={12} className="shrink-0" />
+                <FolderInput size={13} />
               ) : (
-                <Copy size={12} className="shrink-0" />
+                <Copy size={13} />
               )}
-              <span className={styles.reportItemShareText}>{shareLabel}</span>
             </button>
           )}
           {onDelete && (

@@ -383,41 +383,7 @@
   pointer-events: auto;
 }
 
-.reportItemShareBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 148px;
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--surface);
-  color: var(--text);
-  font-size: 10.5px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.reportItemShareBtn:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
-  background-color: var(--background);
-}
-
-.reportItemShareBtn:disabled {
-  cursor: wait;
-  opacity: 0.75;
-}
-
-.reportItemShareText {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+.reportItemShareBtn,
 .reportItemDeleteBtn {
   display: flex;
   align-items: center;
@@ -431,6 +397,17 @@
   box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast);
   flex-shrink: 0;
+}
+
+.reportItemShareBtn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: var(--background);
+}
+
+.reportItemShareBtn:disabled {
+  cursor: wait;
+  opacity: 0.75;
 }
 
 .reportItemDeleteBtn:hover:not(:disabled) {
@@ -717,6 +694,7 @@
   .reportItemBtn,
   .reportItemRow,
   .reportItemMainBtn,
+  .reportItemShareBtn,
   .reportItemDeleteBtn,
   .reportCreateBtn,
   .reportRefreshBtn,

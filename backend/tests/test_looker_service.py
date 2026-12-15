@@ -44,17 +44,21 @@ def test_global_sdk_reuse():
         LookerService.reset_global_sdk()
 
 
-def test_brand_to_external_group_id():
-    from app.models import brand_to_external_group_id
+def test_external_group_id_required_and_trimmed():
+    import pytest
+    from pydantic import ValidationError
+    from app.models import CookielessAcquireRequest, LookerLoginRequest, LookerUser
 
-    assert brand_to_external_group_id("Levi's") == "Levi's"
-    assert brand_to_external_group_id("Calvin Klein") == "Calvin Klein"
-    assert brand_to_external_group_id("Allegra K") == "Allegra K"
-    assert brand_to_external_group_id("Columbia") == "Columbia"
-    assert brand_to_external_group_id("  Levi's  ") == "Levi's"
-    assert brand_to_external_group_id("") is None
-    assert brand_to_external_group_id("   ") is None
-    assert brand_to_external_group_id(None) is None
+    assert LookerLoginRequest(brand="  Levi's  ").brand == "Levi's"
+    assert CookielessAcquireRequest(external_group_id="  Calvin Klein  ").external_group_id == "Calvin Klein"
+    assert LookerUser(looker_user_id="1", external_group_id="Allegra K").external_group_id == "Allegra K"
+
+    with pytest.raises(ValidationError):
+        LookerUser.model_validate({"looker_user_id": "1"})
+    with pytest.raises(ValidationError):
+        LookerUser(looker_user_id="1", external_group_id="   ")
+    with pytest.raises(ValidationError):
+        LookerLoginRequest(brand="   ")
 
 
 def test_acquire_and_provision_pass_external_group_id():
