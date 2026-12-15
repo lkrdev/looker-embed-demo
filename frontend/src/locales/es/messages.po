@@ -141,7 +141,7 @@ msgid "Advanced Embed User"
 msgstr "Usuario Embebido Avanzado"
 
 #: src/config/AccessDenied.ts:7
-#: src/config/constants.ts:206
+#: src/config/constants.ts:210
 msgid "Advanced User"
 msgstr "Usuario Avanzado"
 
@@ -158,8 +158,8 @@ msgid "Agent Progress"
 msgstr "Progreso del Agente"
 
 #: src/config/Agents.ts:4
-#: src/config/constants.ts:269
-#: src/config/constants.ts:284
+#: src/config/constants.ts:273
+#: src/config/constants.ts:288
 #: src/config/Home.ts:32
 msgid "Agents"
 msgstr "Agentes"
@@ -269,7 +269,7 @@ msgstr "Valor Promedio del Pedido"
 msgid "Back"
 msgstr "Atrás"
 
-#: src/config/ReportViewer.ts:9
+#: src/config/ReportViewer.ts:15
 msgid "Back to reports"
 msgstr "Volver a informes"
 
@@ -406,8 +406,8 @@ msgstr "Metadatos consultados para el Modelo"
 msgid "Conversational AI"
 msgstr "IA conversacional"
 
-#: src/config/constants.ts:268
-#: src/config/constants.ts:280
+#: src/config/constants.ts:272
+#: src/config/constants.ts:284
 #: src/config/ConversationalAnalytics.ts:4
 #: src/config/Home.ts:30
 msgid "Conversational Analytics"
@@ -437,7 +437,11 @@ msgstr "Copiar JSON al portapapeles"
 msgid "Copy prompt to clipboard"
 msgstr "Copiar consulta al portapapeles"
 
-#: src/config/ReportViewer.ts:11
+#: src/config/ReportViewer.ts:22
+msgid "Copy to"
+msgstr "Copiar a"
+
+#: src/config/ReportViewer.ts:17
 msgid "Create new report"
 msgstr "Crear nuevo informe"
 
@@ -473,18 +477,18 @@ msgstr "El cliente pidió 3 artículos, incluyendo Ropa Exterior Térmica Premiu
 msgid "Dark theme"
 msgstr "Tema oscuro"
 
-#: src/config/constants.ts:267
-#: src/config/constants.ts:277
+#: src/config/constants.ts:271
+#: src/config/constants.ts:281
 #: src/config/Dashboard.ts:4
 #: src/config/Home.ts:28
 msgid "Dashboard"
 msgstr "Panel de Control"
 
-#: src/config/ReportViewer.ts:6
+#: src/config/ReportViewer.ts:8
 msgid "Dashboards"
 msgstr "Paneles de Control"
 
-#: src/config/ReportViewer.ts:8
+#: src/config/ReportViewer.ts:14
 msgid "Data Apps"
 msgstr "Aplicaciones de datos"
 
@@ -523,6 +527,10 @@ msgstr "Dimensiones"
 #: src/config/UserDetailsDialog.ts:6
 msgid "Disabled"
 msgstr "Deshabilitado"
+
+#: src/config/ReportViewer.ts:23
+msgid "Dismiss"
+msgstr "Cerrar"
 
 #: src/config/GeminiEnterpriseModal.ts:39
 msgid "Done"
@@ -700,7 +708,7 @@ msgstr "ID de aplicación / motor de Gemini Enterprise"
 msgid "Gemini Enterprise requires the registering service account to hold a user seat before it can add an agent."
 msgstr "Gemini Enterprise requiere que la cuenta de servicio registradora tenga una licencia de usuario antes de agregar un agente."
 
-#: src/config/constants.ts:205
+#: src/config/constants.ts:209
 msgid "Gemini User"
 msgstr "Usuario Gemini"
 
@@ -724,8 +732,20 @@ msgstr "Ir a Inicio"
 msgid "Grant IAM Access"
 msgstr "Otorgar acceso de IAM"
 
-#: src/config/constants.ts:266
-#: src/config/constants.ts:276
+#: src/config/ReportViewer.ts:7
+msgid "Group"
+msgstr "Grupo"
+
+#: src/config/ReportViewer.ts:10
+msgid "Group Dashboards"
+msgstr "Paneles de grupo"
+
+#: src/config/ReportViewer.ts:12
+msgid "Group Looks"
+msgstr "Looks de grupo"
+
+#: src/config/constants.ts:270
+#: src/config/constants.ts:280
 msgid "Home"
 msgstr "Inicio"
 
@@ -924,7 +944,7 @@ msgstr "IA semántica de Looker"
 msgid "LookML Schema Reference"
 msgstr "Referencia de esquema LookML"
 
-#: src/config/ReportViewer.ts:13
+#: src/config/ReportViewer.ts:19
 msgid "Looks"
 msgstr "Looks"
 
@@ -953,6 +973,10 @@ msgstr "Monitoree el rendimiento de ingresos multicanal en vivo, evalúe recomen
 msgid "Most Popular"
 msgstr "Más popular"
 
+#: src/config/ReportViewer.ts:21
+msgid "Move to"
+msgstr "Mover a"
+
 #: src/config/GeminiEnterpriseModal.ts:71
 msgid "Multi-Line"
 msgstr "Multilínea"
@@ -969,7 +993,7 @@ msgstr "Nuevo chat"
 msgid "New Order #12849 Finalized"
 msgstr "Nuevo Pedido #12849 Finalizado"
 
-#: src/config/ReportViewer.ts:12
+#: src/config/ReportViewer.ts:18
 msgid "New Report"
 msgstr "Nuevo informe"
 
@@ -989,11 +1013,19 @@ msgstr "Siguiente: Instalar agente"
 msgid "No briefing details provided."
 msgstr "No se proporcionaron detalles del resumen."
 
-#: src/config/ReportViewer.ts:7
+#: src/config/ReportViewer.ts:9
 msgid "No dashboards"
 msgstr "Sin paneles de control"
 
-#: src/config/ReportViewer.ts:14
+#: src/config/ReportViewer.ts:11
+msgid "No group dashboards yet"
+msgstr "Aún no hay paneles de grupo"
+
+#: src/config/ReportViewer.ts:13
+msgid "No group looks yet"
+msgstr "Aún no hay Looks de grupo"
+
+#: src/config/ReportViewer.ts:20
 msgid "No looks"
 msgstr "Sin looks"
 
@@ -1061,6 +1093,10 @@ msgstr "Pedido #12849"
 msgid "Payload"
 msgstr "Carga útil"
 
+#: src/config/ReportViewer.ts:6
+msgid "Personal"
+msgstr "Personal"
+
 #: src/config/GeminiEnterpriseModal.ts:88
 msgid "Plot monthly revenue vs returned sales over the past 12 months."
 msgstr "Grafica los ingresos mensuales frente a las ventas devueltas durante los últimos 12 meses."
@@ -1089,8 +1125,8 @@ msgstr "Pronóstico Python"
 msgid "Python Outliers"
 msgstr "Valores Atípicos Python"
 
-#: src/config/constants.ts:270
-#: src/config/constants.ts:285
+#: src/config/constants.ts:274
+#: src/config/constants.ts:289
 msgid "Query Explorer"
 msgstr "Explorador de Consultas"
 
@@ -1126,7 +1162,7 @@ msgstr "Recientes"
 msgid "Recommendations generated asynchronously and persisted via BigQuery AI.GENERATE"
 msgstr "Recomendaciones generadas de forma asíncrona y persistidas mediante BigQuery AI.GENERATE"
 
-#: src/config/ReportViewer.ts:15
+#: src/config/ReportViewer.ts:24
 msgid "Refresh folders"
 msgstr "Actualizar carpetas"
 
@@ -1138,27 +1174,27 @@ msgstr "Región"
 msgid "Register Agent"
 msgstr "Registrar agente"
 
-#: src/config/ReportViewer.ts:19
+#: src/config/ReportViewer.ts:28
 msgid "Reload"
 msgstr "Recargar"
 
-#: src/config/ReportViewer.ts:18
+#: src/config/ReportViewer.ts:27
 msgid "Reload Current Report"
 msgstr "Recargar Informe Actual"
 
-#: src/config/ReportViewer.ts:17
+#: src/config/ReportViewer.ts:26
 msgid "report"
 msgstr "informe"
 
-#: src/config/constants.ts:271
-#: src/config/constants.ts:288
+#: src/config/constants.ts:275
+#: src/config/constants.ts:292
 #: src/config/Home.ts:36
 #: src/config/ReportBuilder.ts:4
 msgid "Report Builder"
 msgstr "Generador de Informes"
 
-#: src/config/constants.ts:272
-#: src/config/constants.ts:283
+#: src/config/constants.ts:276
+#: src/config/constants.ts:287
 msgid "Report Viewer"
 msgstr "Visor de Informes"
 
@@ -1230,7 +1266,7 @@ msgstr "Seguridad"
 msgid "Seeding conversation in Looker..."
 msgstr "Iniciando conversación en Looker..."
 
-#: src/config/ReportViewer.ts:16
+#: src/config/ReportViewer.ts:25
 msgid "Select a look or a dashboard"
 msgstr "Seleccione un look o un panel de control"
 
@@ -1284,7 +1320,7 @@ msgstr "Iniciar sesión con Microsoft"
 msgid "Simple Embed User"
 msgstr "Usuario Embebido Simple"
 
-#: src/config/constants.ts:204
+#: src/config/constants.ts:208
 msgid "Simple User"
 msgstr "Usuario Simple"
 
@@ -1412,7 +1448,7 @@ msgstr "Mejorar Acceso"
 msgid "Upgrade Your Workspace"
 msgstr "Actualizar tu espacio de trabajo"
 
-#: src/config/ReportViewer.ts:10
+#: src/config/ReportViewer.ts:16
 msgid "User Created"
 msgstr "Creado por Usuario"
 

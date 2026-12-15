@@ -40,6 +40,10 @@ DEFAULT_LOOKER_MODELS: List[str] = ["thelook", "embed_demo"]
 DEFAULT_LOOKER_GROUP_IDS: List[str] = ["8"]
 
 
+def brand_to_external_group_id(brand: Any) -> Optional[str]:
+    return brand.strip() or None if isinstance(brand, str) else None
+
+
 class CachedAccessToken(BaseModel):
     """Pydantic schema representing the cached Looker API access token stored in cookie."""
 
@@ -104,6 +108,7 @@ class CookielessAcquireRequest(BaseModel):
     )
     models: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_MODELS))
     group_ids: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_GROUP_IDS))
+    external_group_id: Optional[str] = None
     user_attributes: Dict[str, Any] = Field(
         default={"locale": "en", "brand": "Levi's"}
     )
@@ -122,6 +127,7 @@ class LookerUser(BaseModel):
     permissions: List[str] = Field(default_factory=list)
     models: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_MODELS))
     group_ids: List[str] = Field(default_factory=lambda: list(DEFAULT_LOOKER_GROUP_IDS))
+    external_group_id: Optional[str] = None
     user_attributes: Dict[str, Any] = Field(default_factory=dict)
 
 

@@ -63,6 +63,7 @@ class LookerService:
         external_user_id: str,
         permissions: List[str],
         user_agent: str,
+        external_group_id: Optional[str] = None,
     ) -> Optional[str]:
         """Provisions an embed user by triggering a dummy cookieless session acquisition."""
         opts = {"headers": {"User-Agent": user_agent}}
@@ -76,6 +77,7 @@ class LookerService:
                 permissions=permissions,
                 models=DEFAULT_LOOKER_MODELS,
                 group_ids=DEFAULT_LOOKER_GROUP_IDS,
+                external_group_id=external_group_id,
             )
             self.sdk.acquire_embed_cookieless_session(cfg, transport_options=opts)
             return self.get_looker_user_id_by_external_id(
@@ -102,6 +104,7 @@ class LookerService:
         session_reference_token: Optional[str],
         user_agent: str,
         group_ids: Optional[List[str]] = None,
+        external_group_id: Optional[str] = None,
     ) -> Any:
         """Acquires a cookieless session, with automatic retry fallback if session_reference_token is rejected."""
         opts = {"headers": {"User-Agent": user_agent}}
@@ -114,6 +117,7 @@ class LookerService:
             permissions=permissions,
             models=models,
             group_ids=group_ids or DEFAULT_LOOKER_GROUP_IDS,
+            external_group_id=external_group_id,
             user_attributes=user_attributes,
             session_reference_token=session_reference_token,
         )

@@ -42,3 +42,51 @@ def test_global_sdk_reuse():
     # Clean up after test
     if hasattr(LookerService, "reset_global_sdk"):
         LookerService.reset_global_sdk()
+
+
+def test_brand_to_external_group_id():
+    from app.models import brand_to_external_group_id
+
+    assert brand_to_external_group_id("Levi's") == "Levi's"
+    assert brand_to_external_group_id("Calvin Klein") == "Calvin Klein"
+    assert brand_to_external_group_id("Allegra K") == "Allegra K"
+    assert brand_to_external_group_id("Columbia") == "Columbia"
+    assert brand_to_external_group_id("  Levi's  ") == "Levi's"
+    assert brand_to_external_group_id("") is None
+    assert brand_to_external_group_id("   ") is None
+    assert brand_to_external_group_id(None) is None
+
+
+def test_acquire_and_provision_pass_external_group_id():
+    looker_svc = LookerService()
+    mock_sdk = MagicMock()
+    looker_svc._sdk = mock_sdk
+
+    looker_svc.provision_embed_user(
+        external_user_id="ext123",
+        permissions=["access_data"],
+        user_agent="TestAgent/1.0",
+        external_group_id="Calvin Klein",
+    )
+    provision_cfg = mock_sdk.acquire_embed_cookieless_session.call_args.args[0]
+    assert provision_cfg.external_group_id == "Calvin Klein"
+    assert provision_cfg.group_ids == ["8"]
+
+    mock_sdk.reset_mock()
+    looker_svc.acquire_cookieless_session(
+        external_user_id="ext123",
+        first_name="Embedded",
+        last_name="User",
+        session_length=3600,
+        force_logout_login=False,
+        permissions=["access_data"],
+        models=["embed_demo"],
+        user_attributes={"brand": "Levi's", "locale": "en"},
+        session_reference_token=None,
+        user_agent="TestAgent/1.0",
+        group_ids=["8"],
+        external_group_id="Levi's",
+    )
+    acquire_cfg = mock_sdk.acquire_embed_cookieless_session.call_args.args[0]
+    assert acquire_cfg.external_group_id == "Levi's"
+    assert acquire_cfg.group_ids == ["8"]

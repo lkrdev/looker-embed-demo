@@ -135,3 +135,96 @@ def test_resolve_looker_user_context_returns_none_when_mismatch_unresolvable():
         return_value=None,
     ):
         assert resolve_looker_user_context(req) is None
+
+
+def test_login_and_acquire_set_brand_external_group_id():
+    from unittest.mock import MagicMock, patch
+    from app.api.deps import get_looker_service
+    from app.core.cookies import COOKIE_EXTERNAL_USER_ID
+
+    mock_svc = MagicMock()
+    mock_svc.provision_embed_user.return_value = "555"
+    acquire_resp = MagicMock(
+        session_reference_token="ref_tok",
+        api_token="api_tok",
+        api_token_ttl=600,
+        navigation_token="nav_tok",
+        navigation_token_ttl=600,
+        authentication_token="auth_tok",
+        authentication_token_ttl=60,
+        session_reference_token_ttl=3600,
+    )
+    mock_svc.acquire_cookieless_session.return_value = acquire_resp
+
+    app.dependency_overrides[get_looker_service] = lambda: mock_svc
+    try:
+        with patch(
+            "app.middleware.looker_service.get_looker_user_id_by_external_id",
+            return_value=None,
+        ):
+            fresh_client = TestClient(app, base_url="https://testserver")
+            fresh_client.cookies.set(COOKIE_EXTERNAL_USER_ID, "extUser12345")
+
+            login_resp = fresh_client.post(
+                "/api/looker/login",
+                json={"role_id": "explorer", "locale": "en", "brand": "Calvin Klein"},
+            )
+            assert login_resp.status_code == 200, login_resp.text
+            assert login_resp.json()["looker_user"]["external_group_id"] == "Calvin Klein"
+            assert (
+                mock_svc.provision_embed_user.call_args.kwargs["external_group_id"]
+                == "Calvin Klein"
+            )
+
+            acq_resp = fresh_client.post("/api/looker/acquire-embed-session")
+            assert acq_resp.status_code == 200, acq_resp.text
+            assert (
+                mock_svc.acquire_cookieless_session.call_args.kwargs["external_group_id"]
+                == "Calvin Klein"
+            )
+            assert mock_svc.acquire_cookieless_session.call_args.kwargs["group_ids"] == ["8"]
+    finally:
+        app.dependency_overrides.pop(get_looker_service, None)
+
+
+def test_acquire_derives_external_group_id_for_legacy_cookie():
+    from unittest.mock import MagicMock
+    from app.api.deps import get_looker_service
+    from app.core.config import settings
+    from app.core.cookies import COOKIE_EXTERNAL_USER_ID, COOKIE_LOOKER_USER
+    from app.core.security import encrypt_token
+    from app.models import ROLE_PERMISSIONS, LookerUser
+
+    legacy_user = LookerUser(
+        looker_user_id="777",
+        external_user_id="extLegacy123",
+        role_id="explorer",
+        permissions=ROLE_PERMISSIONS["explorer"],
+        user_attributes={"locale": "en", "brand": "Levi's"},
+    )
+    assert legacy_user.external_group_id is None
+    legacy_cookie = encrypt_token(legacy_user.model_dump_json(), settings.ENCRYPTION_KEY)
+
+    mock_svc = MagicMock()
+    mock_svc.acquire_cookieless_session.return_value = MagicMock(
+        session_reference_token="ref_tok",
+        api_token="api_tok",
+        api_token_ttl=600,
+        navigation_token="nav_tok",
+        navigation_token_ttl=600,
+        authentication_token="auth_tok",
+        authentication_token_ttl=60,
+        session_reference_token_ttl=3600,
+    )
+
+    app.dependency_overrides[get_looker_service] = lambda: mock_svc
+    try:
+        fresh_client = TestClient(app)
+        fresh_client.cookies.set(COOKIE_EXTERNAL_USER_ID, "extLegacy123")
+        fresh_client.cookies.set(COOKIE_LOOKER_USER, legacy_cookie)
+
+        resp = fresh_client.post("/api/looker/acquire-embed-session")
+        assert resp.status_code == 200, resp.text
+        assert mock_svc.acquire_cookieless_session.call_args.kwargs["external_group_id"] == "Levi's"
+    finally:
+        app.dependency_overrides.pop(get_looker_service, None)

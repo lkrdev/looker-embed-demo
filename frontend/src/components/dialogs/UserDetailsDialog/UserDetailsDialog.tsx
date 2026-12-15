@@ -37,6 +37,7 @@ export function UserDetailsDialog() {
     language: language,
     brand: brand,
     group_ids: ["8"],
+    external_group_id: brand.trim(),
     source: sourceEnabled ? i18n._(UserDetailsDialogText.ENABLED) : i18n._(UserDetailsDialogText.DISABLED),
     activeEndpoint: activeEndpoint,
     lookerHost: lookerHost

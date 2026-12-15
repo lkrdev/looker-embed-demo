@@ -6,12 +6,126 @@ export interface FolderReportSummary {
   id: string
   slug?: string | null
   title: string
+  folderId?: string | null
 }
 
-const normalizeReports = (items?: any[] | null): FolderReportSummary[] =>
+export interface PersonalReportItem extends FolderReportSummary {
+  type: 'dashboard' | 'look'
+}
+
+export type ShareToGroupAction = 'move' | 'copy'
+
+const normalizeReports = (
+  items?: any[] | null,
+  fallbackFolderId?: string | null
+): FolderReportSummary[] =>
   (items || []).flatMap((item) =>
-    item?.id != null ? [{ id: String(item.id), slug: item.slug ?? null, title: item.title ?? '' }] : []
+    item?.id != null
+      ? [
+          {
+            id: String(item.id),
+            slug: item.slug ?? null,
+            title: item.title ?? '',
+            folderId:
+              item.folder_id != null
+                ? String(item.folder_id)
+                : fallbackFolderId ?? null,
+          },
+        ]
+      : []
   )
+
+export function extractLookerErrorMessage(err: unknown, fallback: string): string {
+  if (!err) return fallback
+  if (typeof err === 'string') return err
+  if (typeof err === 'object') {
+    const obj = err as { message?: unknown; errors?: Array<{ message?: unknown }> }
+    const details = Array.isArray(obj.errors)
+      ? obj.errors.map((e) => (typeof e?.message === 'string' ? e.message.trim() : '')).filter(Boolean)
+      : []
+    if (details.length > 0) return Array.from(new Set(details)).join('. ')
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message.trim()
+  }
+  return fallback
+}
+
+export function getShareToGroupAction(
+  itemFolderId?: string | null,
+  personalFolderId?: string | null
+): ShareToGroupAction {
+  return personalFolderId && itemFolderId && String(itemFolderId) === String(personalFolderId)
+    ? 'move'
+    : 'copy'
+}
+
+export async function shareReportToGroupFolder(
+  sdk: Looker40SDK,
+  params: {
+    id: string
+    type: 'dashboard' | 'look'
+    sourceFolderId?: string | null
+    personalFolderId?: string | null
+    targetGroupFolderId: string
+  }
+): Promise<{ action: ShareToGroupAction; report: FolderReportSummary }> {
+  const action = getShareToGroupAction(params.sourceFolderId, params.personalFolderId)
+
+  let res: any
+  try {
+    if (params.type === 'look') {
+      res =
+        action === 'move'
+          ? await sdk.move_look(params.id, params.targetGroupFolderId)
+          : await sdk.copy_look(params.id, params.targetGroupFolderId)
+    } else if (action === 'move') {
+      res = await sdk.move_dashboard(params.id, params.targetGroupFolderId)
+    } else if (params.id.includes('::')) {
+      res = await sdk.import_lookml_dashboard(params.id, params.targetGroupFolderId)
+    } else {
+      res = await sdk.copy_dashboard(params.id, params.targetGroupFolderId)
+    }
+  } catch (err) {
+    throw new Error(extractLookerErrorMessage(err, `Failed to ${action} ${params.type}`))
+  }
+
+  if (!res?.ok) {
+    throw new Error(
+      extractLookerErrorMessage(res?.error, `Failed to ${action} ${params.type}`)
+    )
+  }
+
+  const saved = res.value as {
+    id?: string | number
+    slug?: string | null
+    title?: string | null
+    folder_id?: string | null
+  }
+  if (saved?.id == null) {
+    throw new Error(`Looker did not return a report ID after ${action}`)
+  }
+
+  return {
+    action,
+    report: {
+      id: String(saved.id),
+      slug: saved.slug ?? null,
+      title: saved.title ?? '',
+      folderId:
+        saved.folder_id != null
+          ? String(saved.folder_id)
+          : params.targetGroupFolderId,
+    },
+  }
+}
+
+const DASHBOARD_FIELDS = 'id,slug,title,description,folder_id'
+const LOOK_FIELDS = 'id,title,description,folder_id'
+
+const fetchFolderItems = (sdk: Looker40SDK, folderId: string) =>
+  Promise.all([
+    sdk.folder_dashboards(folderId, DASHBOARD_FIELDS),
+    sdk.folder_looks(folderId, LOOK_FIELDS),
+  ])
 
 export function useSharedReports(
   lookerBrowserSdk: Looker40SDK,
@@ -19,17 +133,21 @@ export function useSharedReports(
   authTrigger = 0
 ) {
   return useQuery({
-    queryKey: ['looker-folder-reports', LOOKER_FOLDER_ID, authTrigger, 'v2'],
+    queryKey: ['looker-folder-reports', LOOKER_FOLDER_ID, authTrigger, 'v3'],
     enabled,
     queryFn: async () => {
       console.log('Fetching Looker reports for folder ID:', LOOKER_FOLDER_ID)
-      const [dashboardsRes, looksRes, childrenRes] = await Promise.all([
-        lookerBrowserSdk.folder_dashboards(LOOKER_FOLDER_ID, 'id,slug,title,description'),
-        lookerBrowserSdk.folder_looks(LOOKER_FOLDER_ID, 'id,title,description'),
-        lookerBrowserSdk.folder_children({ folder_id: LOOKER_FOLDER_ID, fields: 'id,name' }),
+      const [[dashboardsRes, looksRes], childrenRes] = await Promise.all([
+        fetchFolderItems(lookerBrowserSdk, LOOKER_FOLDER_ID),
+        lookerBrowserSdk.folder_children({
+          folder_id: LOOKER_FOLDER_ID,
+          fields: 'id,name',
+        }),
       ])
       if (!dashboardsRes.ok) {
-        throw new Error(dashboardsRes.error?.message || 'Failed to fetch folder dashboards')
+        throw new Error(
+          dashboardsRes.error?.message || 'Failed to fetch folder dashboards'
+        )
       }
 
       let dataApps: FolderReportSummary[] = []
@@ -41,16 +159,18 @@ export function useSharedReports(
         if (sub?.id) {
           const appsRes = await lookerBrowserSdk.folder_dashboards(
             String(sub.id),
-            'id,slug,title,description'
+            'id,slug,title,description,folder_id'
           )
-          if (appsRes.ok) dataApps = normalizeReports(appsRes.value)
+          if (appsRes.ok) dataApps = normalizeReports(appsRes.value, String(sub.id))
         }
       }
 
       return {
-        dashboards: normalizeReports(dashboardsRes.value),
+        dashboards: normalizeReports(dashboardsRes.value, LOOKER_FOLDER_ID),
         dataApps,
-        looks: looksRes.ok ? normalizeReports(looksRes.value) : [],
+        looks: looksRes.ok
+          ? normalizeReports(looksRes.value, LOOKER_FOLDER_ID)
+          : [],
       }
     },
     staleTime: 10 * 60 * 1000, // 10 minutes cache
@@ -64,37 +184,112 @@ export function usePersonalReports(
   authTrigger = 0
 ) {
   return useQuery({
-    queryKey: ['looker-folder-personal', authTrigger, 'v2'],
+    queryKey: ['looker-folder-personal', authTrigger, 'v3'],
     enabled,
-    queryFn: async () => {
+    queryFn: async (): Promise<{ folderId: string | null; items: PersonalReportItem[] }> => {
       try {
-        const me = await lookerBrowserSdk.ok(lookerBrowserSdk.me())
-        if (!me.id) return []
-
-        const userFolders = await lookerBrowserSdk.ok(
-          lookerBrowserSdk.search_folders({
-            creator_id: me.id,
-          })
+        const me = await lookerBrowserSdk.ok(
+          lookerBrowserSdk.me('id,personal_folder_id')
         )
-        const userFolderId = userFolders[0]?.id
-        if (!userFolderId) return []
+        if (!me.id) return { folderId: null, items: [] }
 
-        const [userDashboardsRes, userLooksRes] = await Promise.all([
-          lookerBrowserSdk.folder_dashboards(userFolderId, 'id,slug,title,description'),
-          lookerBrowserSdk.folder_looks(userFolderId, 'id,title,description'),
-        ])
+        let userFolderId = me.personal_folder_id ? String(me.personal_folder_id) : null
+        if (!userFolderId) {
+          const userFolders = await lookerBrowserSdk.ok(
+            lookerBrowserSdk.search_folders({
+              creator_id: me.id,
+            })
+          )
+          userFolderId = userFolders[0]?.id ? String(userFolders[0].id) : null
+        }
+        if (!userFolderId) return { folderId: null, items: [] }
 
-        const userDashboards = userDashboardsRes.ok
-          ? normalizeReports(userDashboardsRes.value).map((d) => ({ ...d, type: 'dashboard' as const }))
+        const [userDashboardsRes, userLooksRes] = await fetchFolderItems(
+          lookerBrowserSdk,
+          userFolderId
+        )
+
+        const userDashboards: PersonalReportItem[] = userDashboardsRes.ok
+          ? normalizeReports(userDashboardsRes.value, userFolderId).map((d) => ({
+              ...d,
+              type: 'dashboard' as const,
+            }))
           : []
-        const userLooks = userLooksRes.ok
-          ? normalizeReports(userLooksRes.value).map((l) => ({ ...l, type: 'look' as const }))
+        const userLooks: PersonalReportItem[] = userLooksRes.ok
+          ? normalizeReports(userLooksRes.value, userFolderId).map((l) => ({
+              ...l,
+              type: 'look' as const,
+            }))
           : []
 
-        return [...userDashboards, ...userLooks]
+        return { folderId: userFolderId, items: [...userDashboards, ...userLooks] }
       } catch (err) {
         console.warn('Could not fetch user personal folder reports:', err)
-        return []
+        return { folderId: null, items: [] }
+      }
+    },
+    staleTime: 2 * 60 * 1000, // 2 minutes cache
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useGroupReports(
+  lookerBrowserSdk: Looker40SDK,
+  enabled = true,
+  authTrigger = 0
+) {
+  return useQuery({
+    queryKey: ['looker-folder-group', authTrigger, 'v1'],
+    enabled,
+    queryFn: async (): Promise<{
+      folderId: string | null
+      folderName: string | null
+      dashboards: FolderReportSummary[]
+      looks: FolderReportSummary[]
+    }> => {
+      try {
+        const me = await lookerBrowserSdk.ok(
+          lookerBrowserSdk.me('id,embed_group_folder_id,credentials_embed')
+        )
+        const groupFolderId = me.embed_group_folder_id
+          ? String(me.embed_group_folder_id)
+          : null
+        const credExternalGroupId =
+          me.credentials_embed?.[0]?.external_group_id || null
+
+        if (!groupFolderId) {
+          return {
+            folderId: null,
+            folderName: credExternalGroupId,
+            dashboards: [],
+            looks: [],
+          }
+        }
+
+        const [folderRes, [dashboardsRes, looksRes]] = await Promise.all([
+          lookerBrowserSdk.folder(groupFolderId, 'id,name,external_id'),
+          fetchFolderItems(lookerBrowserSdk, groupFolderId),
+        ])
+
+        const folderName =
+          (folderRes.ok && folderRes.value?.name) ||
+          (folderRes.ok && folderRes.value?.external_id) ||
+          credExternalGroupId ||
+          null
+
+        return {
+          folderId: groupFolderId,
+          folderName,
+          dashboards: dashboardsRes.ok
+            ? normalizeReports(dashboardsRes.value, groupFolderId)
+            : [],
+          looks: looksRes.ok
+            ? normalizeReports(looksRes.value, groupFolderId)
+            : [],
+        }
+      } catch (err) {
+        console.warn('Could not fetch embed group folder reports:', err)
+        return { folderId: null, folderName: null, dashboards: [], looks: [] }
       }
     },
     staleTime: 2 * 60 * 1000, // 2 minutes cache

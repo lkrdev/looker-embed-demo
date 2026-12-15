@@ -13,4 +13,15 @@ describe('validateReportViewerSearch', () => {
     })
     expect(validateReportViewerSearch({ dashboard: '', look: null, explore: 123 })).toEqual({})
   })
+
+  it('keeps tab=group for group deep links and omits tab otherwise', () => {
+    expect(validateReportViewerSearch({ tab: 'group' })).toEqual({ tab: 'group' })
+    expect(
+      validateReportViewerSearch({ dashboard: 'K4HQpuwgccbcTrVvB8Z37l', tab: 'group' })
+    ).toEqual({ dashboard: 'K4HQpuwgccbcTrVvB8Z37l', tab: 'group' })
+    expect(
+      validateReportViewerSearch({ dashboard: 'K4HQpuwgccbcTrVvB8Z37l', tab: 'personal' })
+    ).toEqual({ dashboard: 'K4HQpuwgccbcTrVvB8Z37l' })
+    expect(validateReportViewerSearch({ tab: 'unknown' })).toEqual({})
+  })
 })
